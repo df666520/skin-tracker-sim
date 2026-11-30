@@ -1,0 +1,211 @@
+<?xml version='1.0' encoding='utf-8'?>
+<robot name="kr300_r2700_2_on_rail">
+  <!-- Meshes: source CAD assembly in metres. Joint values: old UI A1..A6.  CAD pose is [0,-90,90,0,0,0] deg; A2/A3 biases live in origins.  Flange is a CAD mounting reference (+X outward), not a controller  calibrated frame. Tool geometry is already assembled; TCP is unset. -->
+  <material name="kuka_orange">
+    <color rgba="0.95 0.34 0.07000000000000001 1" />
+  </material>
+  <material name="charcoal">
+    <color rgba="0.17 0.2 0.24 1" />
+  </material>
+  <material name="steel">
+    <color rgba="0.67 0.72 0.78 1" />
+  </material>
+  <material name="tool_steel">
+    <color rgba="0.48 0.55 0.61 1" />
+  </material>
+  <link name="world" />
+  <link name="rail_base" />
+  <joint name="world_to_rail" type="fixed">
+    <parent link="world" />
+    <child link="rail_base" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+  </joint>
+  <link name="carriage">
+    <visual name="carriage_body">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <box size="1.1 1.1 0.18" />
+      </geometry>
+      <material name="charcoal" />
+    </visual>
+    <visual name="mounting_plate">
+      <origin xyz="0 0 0.105" rpy="0 0 0" />
+      <geometry>
+        <box size="1.1 1.1 0.03" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual name="bearing_left">
+      <origin xyz="0 0.245 -0.12" rpy="0 0 0" />
+      <geometry>
+        <box size=".65 .12 .08" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+    <visual name="bearing_right">
+      <origin xyz="0 -0.245 -0.12" rpy="0 0 0" />
+      <geometry>
+        <box size=".65 .12 .08" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+  </link>
+  <joint name="rail_joint" type="prismatic">
+    <parent link="rail_base" />
+    <child link="carriage" />
+    <origin xyz="0 0 0.38" rpy="0 0 0" />
+    <axis xyz="1 0 0" />
+    <limit lower="0" upper="4.2" effort="0" velocity="0" />
+  </joint>
+  <link name="robot_base">
+    <visual name="KR300_1">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/KR300_1.stl" />
+      </geometry>
+      <material name="charcoal" />
+    </visual>
+  </link>
+  <joint name="carriage_to_base" type="fixed">
+    <parent link="carriage" />
+    <child link="robot_base" />
+    <origin xyz="0 0 0.1200157090487144" rpy="0 0 0" />
+  </joint>
+  <link name="arm_link_1">
+    <visual name="KR300_2">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/KR300_2.stl" />
+      </geometry>
+      <material name="kuka_orange" />
+    </visual>
+  </link>
+  <joint name="joint_1" type="revolute">
+    <parent link="robot_base" />
+    <child link="arm_link_1" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="0 0 -1" />
+    <limit lower="-3.228859116189509" upper="3.228859116189509" effort="0" velocity="0" />
+  </joint>
+  <link name="arm_link_2">
+    <visual name="KR300_3">
+      <origin xyz="-0.33 0 -0.645" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/KR300_3.stl" />
+      </geometry>
+      <material name="kuka_orange" />
+    </visual>
+  </link>
+  <joint name="joint_2" type="revolute">
+    <parent link="arm_link_1" />
+    <child link="arm_link_2" />
+    <origin xyz="0.33 0 0.645" rpy="0 1.570796326794897 0" />
+    <axis xyz="0 1 0" />
+    <limit lower="-2.443460952792061" upper="-0.08726646259971647" effort="0" velocity="0" />
+  </joint>
+  <link name="arm_link_3">
+    <visual name="KR300_4">
+      <origin xyz="-0.33 0 -1.795" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/KR300_4.stl" />
+      </geometry>
+      <material name="kuka_orange" />
+    </visual>
+  </link>
+  <joint name="joint_3" type="revolute">
+    <parent link="arm_link_2" />
+    <child link="arm_link_3" />
+    <origin xyz="0 0 1.15" rpy="0 -1.570796326794897 0" />
+    <axis xyz="0 1 0" />
+    <limit lower="-2.094395102393195" upper="2.932153143350474" effort="0" velocity="0" />
+  </joint>
+  <link name="arm_link_4">
+    <visual name="KR300_5">
+      <origin xyz="0 0 -1.91" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/KR300_5.stl" />
+      </geometry>
+      <material name="kuka_orange" />
+    </visual>
+  </link>
+  <joint name="joint_4" type="revolute">
+    <parent link="arm_link_3" />
+    <child link="arm_link_4" />
+    <origin xyz="-0.33 0 0.115" rpy="0 0 0" />
+    <axis xyz="-1 0 0" />
+    <limit lower="-6.108652381980153" upper="6.108652381980153" effort="0" velocity="0" />
+  </joint>
+  <link name="arm_link_5">
+    <visual name="KR300_6">
+      <origin xyz="-1.55 0 -1.91" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/KR300_6.stl" />
+      </geometry>
+      <material name="kuka_orange" />
+    </visual>
+  </link>
+  <joint name="joint_5" type="revolute">
+    <parent link="arm_link_4" />
+    <child link="arm_link_5" />
+    <origin xyz="1.55 0 0" rpy="0 0 0" />
+    <axis xyz="0 1 0" />
+    <limit lower="-2.138028333693054" upper="2.138028333693054" effort="0" velocity="0" />
+  </joint>
+  <link name="arm_link_6">
+    <visual name="KR300_7">
+      <origin xyz="0 0 -1.91" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/KR300_7.stl" />
+      </geometry>
+      <material name="steel" />
+    </visual>
+  </link>
+  <joint name="joint_6" type="revolute">
+    <parent link="arm_link_5" />
+    <child link="arm_link_6" />
+    <origin xyz="-1.55 0 0" rpy="0 0 0" />
+    <axis xyz="-1 0 0" />
+    <limit lower="-6.108652381980153" upper="6.108652381980153" effort="0" velocity="0" />
+  </joint>
+  <link name="flange" />
+  <joint name="arm_to_flange" type="fixed">
+    <parent link="arm_link_6" />
+    <child link="flange" />
+    <origin xyz="1.79 0 0" rpy="0 0 0" />
+  </joint>
+  <link name="tool_assembly">
+    <visual name="original_tool_asm2">
+      <origin xyz="-1.79 0 -1.91" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/tool_asm2.stl" />
+      </geometry>
+      <material name="tool_steel" />
+    </visual>
+  </link>
+  <joint name="flange_to_tool_assembly" type="fixed">
+    <parent link="flange" />
+    <child link="tool_assembly" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+  </joint>
+  <link name="target_mount" />
+  <link name="target_yoke" />
+  <link name="target_head" />
+  <joint name="flange_to_target_mount" type="fixed">
+    <parent link="flange" />
+    <child link="target_mount" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+  </joint>
+  <joint name="target_yaw" type="continuous">
+    <parent link="target_mount" />
+    <child link="target_yoke" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+  </joint>
+  <joint name="target_pitch" type="revolute">
+    <parent link="target_yoke" />
+    <child link="target_head" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-1.570796326794897" upper="1.570796326794897" effort="0" velocity="0" />
+  </joint>
+</robot>

@@ -1,0 +1,35 @@
+/* The native settings toggle keeps generated GUI mounted but hidden. Its back
+   icon is the stable Viser 1.1.1 state marker; scope this layout to compact mode. */
+:root:has(#skin-menu-marker[data-mode="compact"]):has([data-dock-unmergeable-header] .tabler-icon-arrow-back) {
+  --skin-native-width: min(410px,calc(100vw - 32px));
+}
+:root:has(#skin-menu-marker[data-mode="compact"]) [data-floating-window]:has([data-dock-unmergeable-header] .tabler-icon-arrow-back) {
+  left: auto !important; right: 8px !important; top: 8px !important;
+  width: var(--skin-native-width) !important; height: calc(100% - 16px) !important;
+  background: white; border: 1px solid #cbd6e0; border-radius: 5px;
+  box-shadow: 0 3px 15px #23364a18; pointer-events: auto;
+}
+:root:has(#skin-menu-marker[data-mode="compact"]) [data-floating-window]:has(.tabler-icon-arrow-back) [data-dock-unmergeable-header] {
+  display: flex !important; pointer-events: none; background: #f1f5f9;
+}
+:root:has(#skin-menu-marker[data-mode="compact"]) [data-floating-window]:has(.tabler-icon-arrow-back) [data-dock-unmergeable-header] button { pointer-events: auto; }
+:root:has(#skin-menu-marker[data-mode="compact"]) [data-floating-window]:has(.tabler-icon-arrow-back) [data-dock-minimize] { display: none !important; }
+:root:has(#skin-menu-marker[data-mode="compact"]) [data-floating-window]:has(.tabler-icon-arrow-back) button:has(.tabler-icon-arrow-back) {
+  width: auto; min-width: 120px; height: 30px; padding: 0 8px; gap: 5px; color: #275b83;
+}
+:root:has(#skin-menu-marker[data-mode="compact"]) button:has(.tabler-icon-arrow-back)::after {
+  content: "返回简洁界面"; font-size: 12px; white-space: nowrap;
+}
+:root:has(#skin-menu-marker[data-mode="compact"]):has([data-dock-unmergeable-header] .tabler-icon-arrow-back) div:has(> div > #skin-menu-marker) {
+  display: none !important;
+}
+:root:has(#skin-menu-marker[data-mode="compact"]) [data-floating-window]:has(.tabler-icon-arrow-back) .mantine-ScrollArea-viewport {
+  overflow: auto !important;
+}
+:root:has(#skin-menu-marker[data-mode="compact"]):has([data-dock-unmergeable-header] .tabler-icon-arrow-back) [data-dock-root] > div:first-child {
+  left: 0 !important; right: calc(var(--skin-native-width) + 20px) !important;
+  top: 0 !important; bottom: 0 !important;
+}
+@media (max-width: 899px) {
+  :root:has(#skin-menu-marker[data-mode="compact"]):has([data-dock-unmergeable-header] .tabler-icon-arrow-back) [data-dock-root] > div:first-child { right: 0 !important; }
+}

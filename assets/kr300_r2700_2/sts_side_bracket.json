@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "name": "STS side bracket on spindle shoulder",
+  "construction": "annular sector + short arm + square tray, Boolean fused and unified into one CAD solid",
+  "status": "visual mounting concept from specified dimensions; structural strength/fasteners not assessed",
+  "parameters": {
+    "coordinate_frame": "robot flange, +X outward and +Z upward",
+    "tray_center_m": [
+      0.5101827796995169,
+      0.0,
+      0.085
+    ],
+    "tray_dimensions_m": [
+      0.11,
+      0.11,
+      0.01
+    ],
+    "shoulder_center_xy_m": [
+      0.264,
+      0.0
+    ],
+    "sector_inner_radius_m": 0.081,
+    "sector_outer_radius_m": 0.099,
+    "sector_angles_deg": [
+      -60.0,
+      60.0
+    ],
+    "sector_direction": "+X",
+    "arm_x_range_m": [
+      0.352,
+      0.4751827796995169
+    ],
+    "arm_width_m": 0.03,
+    "bottom_z_m": 0.08,
+    "top_z_m": 0.09,
+    "reference_spindle_radius_m": 0.08
+  },
+  "mesh_coordinate_unit": "m",
+  "mesh_origin": "tray centre; local XYZ = flange XYZ - tray_center_m",
+  "scene_position_m": [
+    0.5101827796995169,
+    0.0,
+    0.085
+  ],
+  "scene_rpy_deg": [
+    0,
+    0,
+    0
+  ],
+  "mesh_path": "sts_side_bracket.stl",
+  "mesh_sha256": "338b3ee25da46f0f22f663b80dc989923b337066d47a9aea32ad18dfaa14d71e",
+  "bounds_local_m": [
+    [
+      -0.20568278431892395,
+      -0.08573651313781738,
+      -0.004999999888241291
+    ],
+    [
+      0.054999999701976776,
+      0.08573651313781738,
+      0.004999999888241291
+    ]
+  ],
+  "bounds_flange_m": [
+    [
+      0.3044999953805929,
+      -0.08573651313781738,
+      0.08000000011175872
+    ],
+    [
+      0.5651827794014936,
+      0.08573651313781738,
+      0.0899999998882413
+    ]
+  ],
+  "vertex_count": 330,
+  "face_count": 656,
+  "tessellation": {
+    "deflection_mm": 0.03,
+    "angular_deflection_rad": 0.05,
+    "relative": false
+  },
+  "validation": {
+    "cad_solid_count": 1,
+    "cad_shell_count": 1,
+    "cad_face_count": 14,
+    "cad_volume_m3": 0.00018269806548663293,
+    "mesh_volume_m3": 0.00018269613814352794,
+    "mesh_connected_components": 1,
+    "watertight": true,
+    "winding_consistent": true,
+    "positive_outward_volume": true,
+    "duplicate_triangle_count": 0,
+    "spindle_intersection_volume_m3": 0.0,
+    "cad_spindle_clearance_m": 0.0009999999999999564,
+    "mesh_spindle_clearance_m": 0.000993700486509111,
+    "reference_shoulder_contact_area_m2": 0.003392920065876977
+  },
+  "software": {
+    "cadquery-ocp-novtk": "7.9.3.1.1",
+    "numpy": "2.5.5",
+    "trimesh": "5.2.2"
+  }
+}

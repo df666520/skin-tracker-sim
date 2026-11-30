@@ -1,0 +1,119 @@
+{
+  "title": "蒙皮加工 · 已配置 STS 末端安装",
+  "robot_urdf": "../assets/demo_cell.urdf",
+  "rail_joint": "rail_joint",
+  "arm_joints": [
+    "joint_1",
+    "joint_2",
+    "joint_3",
+    "joint_4",
+    "joint_5",
+    "joint_6"
+  ],
+  "target_mount_link": "target_mount",
+  "target_yaw_joint": "target_yaw",
+  "target_pitch_joint": "target_pitch",
+  "tool_link": "tcp",
+  "carriage_link": "carriage",
+  "rail_limits_m": [
+    0.0,
+    4.2
+  ],
+  "stations_m": [
+    0.9,
+    1.7,
+    2.5,
+    3.3
+  ],
+  "initial_rail_m": 0.9,
+  "initial_arm_deg": [
+    90.0,
+    -25.0,
+    15.0,
+    0.0,
+    10.0,
+    0.0
+  ],
+  "tracker_position_m": [
+    1.7,
+    -2.2,
+    1.65
+  ],
+  "target_pitch_limits_deg": [
+    -90.0,
+    90.0
+  ],
+  "auto_aim": true,
+  "meshes": {},
+  "attached_target": {
+    "urdf": "../assets/sts_configured/mechanism.urdf",
+    "parent_link": "flange",
+    "joint_names": [
+      "group_joint_g002",
+      "group_joint_g003"
+    ],
+    "joint_labels": [
+      "link_1",
+      "link_2"
+    ],
+    "initial_joint_deg": [
+      0.0,
+      0.0
+    ],
+    "mount_xyz_m": [
+      -0.10509137969951686,
+      0.019462367465576526,
+      0.3195197600155753
+    ],
+    "mount_rpy_deg": [
+      101.75981837966047,
+      0.0,
+      90.0
+    ],
+    "demo_bracket": true,
+    "metadata": {
+      "source_export": "D:/gpt/mechanism-editor/outputs/mechanism_20261125_091503_877055_092658",
+      "mounting_status": "provisional_visual_mount",
+      "mount_reference_cad_m": [
+        -0.019462367465576565,
+        -0.11597343570117138,
+        0.029343779461610354
+      ],
+      "mount_reference_flange_m": [
+        -0.1,
+        0.0,
+        0.2
+      ],
+      "mounting_note": "演示安装点取第一转轴与 p0027 基座后端平面的交点；安装后第一轴沿法兰 +Z、第二轴沿 +Y。该位姿和示意支架用于可视化，未依据真实法兰孔位、工装图纸或标定结果确认。",
+      "optical_note": "User designated the intersection and frame as optical references. Initial receiver axis +Y is inferred from CAD opening geometry and remains user-selectable; this is geometric pointing, not optical calibration.",
+      "limits_note": "保留用户导出 URDF 的两轴及限位；其中正负 180 度为现有配置，未确认是设备实际行程。"
+    },
+    "optical": {
+      "link": "g003",
+      "center_cad_m": [
+        -0.01946236746557653,
+        0.01075946545580939,
+        0.0029605280229518293
+      ],
+      "frame_cad_rpy_deg": [
+        90.0,
+        11.759818379660459,
+        90.0
+      ],
+      "receiver_axis": "+Y",
+      "source": {
+        "project_json": "D:\\gpt\\mechanism-editor\\outputs\\mechanism_20261125_091503_877055_092658\\project.json",
+        "center_feature_id": "f_11c2af15e54e",
+        "center_feature_name": "特征_2",
+        "frame_feature_id": "f_37492d81a5cf",
+        "frame_feature_name": "特征_3",
+        "frame_origin_cad_m": [
+          -0.01946236746557653,
+          0.01075946545580939,
+          0.0029605280229518293
+        ],
+        "axis_initial_basis": "visual_opening_estimate"
+      }
+    }
+  }
+}

@@ -1,0 +1,135 @@
+{
+  "source": "D:/gpt/iPoint3D-suite/Robot_Machining/robot_machining.py",
+  "source_sections": {
+    "joint_bias": 167,
+    "display_limits": 289,
+    "active_axes": 1260,
+    "mesh_assignment": 982,
+    "prefix_transform": 655
+  },
+  "points_cad_m": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0.33,
+      0,
+      0.645
+    ],
+    [
+      0.33,
+      0,
+      1.795
+    ],
+    [
+      0,
+      0,
+      1.91
+    ],
+    [
+      1.55,
+      0,
+      1.91
+    ],
+    [
+      0,
+      0,
+      1.91
+    ]
+  ],
+  "axes_cad": [
+    [
+      0,
+      0,
+      -1
+    ],
+    [
+      0,
+      1,
+      0
+    ],
+    [
+      0,
+      1,
+      0
+    ],
+    [
+      -1,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0
+    ],
+    [
+      -1,
+      0,
+      0
+    ]
+  ],
+  "joint_bias_deg": [
+    0,
+    90,
+    -90,
+    0,
+    0,
+    0
+  ],
+  "joint_limits_raw_deg": [
+    [
+      -185,
+      185
+    ],
+    [
+      -140,
+      -5
+    ],
+    [
+      -120,
+      168
+    ],
+    [
+      -350,
+      350
+    ],
+    [
+      -122.5,
+      122.5
+    ],
+    [
+      -350,
+      350
+    ]
+  ],
+  "cad_pose_raw_deg": [
+    0,
+    -90,
+    90,
+    0,
+    0,
+    0
+  ],
+  "urdf_joint_values": "old application's displayed A1..A6 angles, in radians",
+  "formula": "origin_i=T(p_i-p_prev)*R(axis_i,bias_i); visual_i=T(-p_i); q_i=raw",
+  "flange_cad_xyz_m": [
+    1.79,
+    0,
+    1.91
+  ],
+  "flange_cad_rpy_deg": [
+    0,
+    0,
+    0
+  ],
+  "flange_status": "CAD mounting plane reference, +X outward; not controller calibration",
+  "tool_status": "Original tool_asm2 assembly, rigid after all six axes; no extra guessed tool transform",
+  "tcp_status": "unset: legacy application used interactive TCP picking; no persisted TCP was found",
+  "base_bottom_cad_m": -1.570904871436168e-05,
+  "mounting": "CAD base bottom sits on carriage plate at world z=0.5m",
+  "limits_status": "copied from source UI; not independently certified device limits",
+  "effort_velocity_status": "zero URDF placeholders; kinematic viewer only"
+}

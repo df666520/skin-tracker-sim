@@ -1,0 +1,466 @@
+{
+  "schema_version": 1,
+  "name": "Standalone skin 3 and three fixtures with curved insert",
+  "mesh_coordinate_unit": "m",
+  "reader_coordinate_unit": "mm",
+  "unit_scale": 0.001,
+  "sources": [
+    {
+      "path": "D:\\gpt\\仿真布局\\梁昊宇重画模型\\蒙皮加工件3.STEP",
+      "sha256": "028edd4686e9d8d36e908fa783c85bb58a08d429a6a63539b3596cbbea66d2e5",
+      "bytes": 16447,
+      "declared_length_units": [
+        "millimetre"
+      ],
+      "cad_bounds_m": [
+        [
+          -0.27,
+          -0.75,
+          0.0
+        ],
+        [
+          0.27,
+          0.75,
+          0.08451335548663434
+        ]
+      ],
+      "topology": {
+        "solids": 1,
+        "shells": 1,
+        "faces": 6
+      }
+    },
+    {
+      "path": "D:\\gpt\\仿真布局\\梁昊宇重画模型\\三夹具蒙皮加工.STEP",
+      "sha256": "f37bbce4d96a1a225d84a8f8f1c6e22e602732218b5d9993b39c09bc34772be8",
+      "bytes": 2309833,
+      "declared_length_units": [
+        "millimetre"
+      ],
+      "cad_bounds_m": [
+        [
+          -1.3353208005592194,
+          -0.33470769027101804,
+          0.899999999900007
+        ],
+        [
+          0.2046791994407806,
+          0.36529230992898204,
+          1.1080336860039868
+        ]
+      ],
+      "topology": {
+        "solids": 23,
+        "shells": 23,
+        "faces": 1163
+      }
+    }
+  ],
+  "parts": [
+    {
+      "id": "skin",
+      "role": "skin",
+      "name": "蒙皮加工件3",
+      "instance": null,
+      "coordinate_frame": "standalone_skin_source_CAD",
+      "deflection_mm": 0.05,
+      "source": "D:\\gpt\\仿真布局\\梁昊宇重画模型\\蒙皮加工件3.STEP",
+      "mesh_path": "meshes/skin.stl",
+      "mesh_sha256": "b90f9d59f5119c51305a68d487340f077de032ecd16fcd0ce778022e7c5e15ec",
+      "mesh_bytes": 23884,
+      "bounds_m": [
+        [
+          -0.27000001072883606,
+          -0.75,
+          2.4518714781152084e-05
+        ],
+        [
+          0.27000001072883606,
+          0.75,
+          0.084513358771801
+        ]
+      ],
+      "cad_bounds_m": [
+        [
+          -0.27,
+          -0.75,
+          0.0
+        ],
+        [
+          0.27,
+          0.75,
+          0.08451335548663434
+        ]
+      ],
+      "vertex_count": 240,
+      "face_count": 476,
+      "cad_face_count": 6,
+      "zero_area_faces_omitted": 0,
+      "recovered_planar_faces": [],
+      "topology": {
+        "solids": 1,
+        "shells": 1,
+        "faces": 6
+      }
+    },
+    {
+      "id": "fixture_1",
+      "role": "fixture",
+      "name": "装配体6",
+      "instance": "NAUO1",
+      "coordinate_frame": "fixture_assembly_CAD",
+      "deflection_mm": 0.15,
+      "source": "D:\\gpt\\仿真布局\\梁昊宇重画模型\\三夹具蒙皮加工.STEP",
+      "mesh_path": "meshes/fixture_1.stl",
+      "mesh_sha256": "59b6ded4f8751d65db1a10ec6edacba30909cd313e80326407232ee46671fbb2",
+      "mesh_bytes": 2376434,
+      "bounds_m": [
+        [
+          -0.3653208017349243,
+          -0.33470767736434937,
+          0.8999999761581421
+        ],
+        [
+          0.2046792060136795,
+          0.3652923107147217,
+          1.100000023841858
+        ]
+      ],
+      "cad_bounds_m": [
+        [
+          -0.3653208006592194,
+          -0.33470769027101804,
+          0.899999999900007
+        ],
+        [
+          0.2046791994407806,
+          0.36529230992898204,
+          1.1000000001000072
+        ]
+      ],
+      "vertex_count": 23631,
+      "face_count": 47527,
+      "cad_face_count": 398,
+      "zero_area_faces_omitted": 0,
+      "recovered_planar_faces": [],
+      "topology": {
+        "solids": 8,
+        "shells": 8,
+        "faces": 398
+      }
+    },
+    {
+      "id": "fixture_2",
+      "role": "fixture",
+      "name": "夹具2",
+      "instance": "NAUO2",
+      "coordinate_frame": "fixture_assembly_CAD",
+      "deflection_mm": 0.15,
+      "source": "D:\\gpt\\仿真布局\\梁昊宇重画模型\\三夹具蒙皮加工.STEP",
+      "mesh_path": "meshes/fixture_2.stl",
+      "mesh_sha256": "728c00315954db8ddbc3e481a195c5471f72e8ae8fedd563fba36c7b903d073b",
+      "mesh_bytes": 2227034,
+      "bounds_m": [
+        [
+          -0.8153207898139954,
+          -0.33470767736434937,
+          0.8999999761581421
+        ],
+        [
+          -0.31532078981399536,
+          0.3652923107147217,
+          1.100000023841858
+        ]
+      ],
+      "cad_bounds_m": [
+        [
+          -0.8153208005592194,
+          -0.33470769027101804,
+          0.8999999999000072
+        ],
+        [
+          -0.3153208005592194,
+          0.36529230992898204,
+          1.1000000001000076
+        ]
+      ],
+      "vertex_count": 22217,
+      "face_count": 44539,
+      "cad_face_count": 361,
+      "zero_area_faces_omitted": 0,
+      "recovered_planar_faces": [],
+      "topology": {
+        "solids": 6,
+        "shells": 6,
+        "faces": 361
+      }
+    },
+    {
+      "id": "fixture_3",
+      "role": "fixture",
+      "name": "夹具3",
+      "instance": "NAUO3",
+      "coordinate_frame": "fixture_assembly_CAD",
+      "deflection_mm": 0.15,
+      "source": "D:\\gpt\\仿真布局\\梁昊宇重画模型\\三夹具蒙皮加工.STEP",
+      "mesh_path": "meshes/fixture_3.stl",
+      "mesh_sha256": "34dd6580806406cc4de93822e61858cbb2e50dc396c6efb1581f53b4cfcb43d7",
+      "mesh_bytes": 2315834,
+      "bounds_m": [
+        [
+          -1.3353208303451538,
+          -0.33470767736434937,
+          0.8999999761581421
+        ],
+        [
+          -0.8353208303451538,
+          0.3652923107147217,
+          1.100000023841858
+        ]
+      ],
+      "cad_bounds_m": [
+        [
+          -1.3353208005592194,
+          -0.33470769027101804,
+          0.8999999999000075
+        ],
+        [
+          -0.8353208005592194,
+          0.36529230992898204,
+          1.1000000001000076
+        ]
+      ],
+      "vertex_count": 23069,
+      "face_count": 46315,
+      "cad_face_count": 376,
+      "zero_area_faces_omitted": 0,
+      "recovered_planar_faces": [],
+      "topology": {
+        "solids": 7,
+        "shells": 7,
+        "faces": 376
+      }
+    },
+    {
+      "id": "support_insert",
+      "role": "curved_support_insert",
+      "name": "空隙弧形台面3",
+      "instance": "NAUO4",
+      "coordinate_frame": "fixture_assembly_CAD",
+      "deflection_mm": 0.15,
+      "source": "D:\\gpt\\仿真布局\\梁昊宇重画模型\\三夹具蒙皮加工.STEP",
+      "mesh_path": "meshes/support_insert.stl",
+      "mesh_sha256": "9a1d8917a38e5b8cbda2e83f876cb374e8c634340e6342cb0b845e7302ac202b",
+      "mesh_bytes": 60684,
+      "bounds_m": [
+        [
+          -0.885320782661438,
+          -0.29470768570899963,
+          1.0
+        ],
+        [
+          -0.7653207778930664,
+          0.32529231905937195,
+          1.100000023841858
+        ]
+      ],
+      "cad_bounds_m": [
+        [
+          -0.8853208006592194,
+          -0.29470769017101794,
+          1.0000000000000069
+        ],
+        [
+          -0.7653208004592195,
+          0.32529230982898205,
+          1.100000000000007
+        ]
+      ],
+      "vertex_count": 600,
+      "face_count": 1212,
+      "cad_face_count": 22,
+      "zero_area_faces_omitted": 0,
+      "recovered_planar_faces": [],
+      "topology": {
+        "solids": 1,
+        "shells": 1,
+        "faces": 22
+      }
+    }
+  ],
+  "skin_registration": {
+    "xyz_m": [
+      -0.5653208005592192,
+      0.015292309828982109,
+      1.0300885714285783
+    ],
+    "rpy_deg": [
+      0.0,
+      0.0,
+      90.0
+    ],
+    "matrix": [
+      [
+        0.0,
+        -1.0,
+        0.0,
+        -0.5653208005592192
+      ],
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.015292309828982109
+      ],
+      [
+        0.0,
+        0.0,
+        1.0,
+        1.0300885714285783
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "from_frame": "standalone_skin_source_CAD",
+    "to_frame": "fixture_assembly_CAD",
+    "method": "align equal-radius cylindrical axes and length midpoints while preserving CAD +Z",
+    "status": "geometric registration, not measured workpiece calibration",
+    "outer_radius_m": 0.48134,
+    "inner_radius_m": 0.47934,
+    "length_m": 1.5,
+    "standalone_width_m": 0.54,
+    "embedded_width_m": 0.5200000000000001,
+    "width_difference_m": 0.019999999999999907,
+    "source_axis_midpoint_m": [
+      0.0,
+      0.0,
+      0.48134
+    ],
+    "assembly_axis_midpoint_m": [
+      -0.5653208005592192,
+      0.015292309828982109,
+      1.5114285714285782
+    ]
+  },
+  "excluded_embedded_skin": {
+    "name": "蒙皮加工件4",
+    "instance": "NAUO5",
+    "cad_bounds_m": [
+      [
+        -1.3153208005592192,
+        -0.24470769017101796,
+        1.0300885714285783
+      ],
+      [
+        0.18467919944078084,
+        0.2752923098289822,
+        1.1080336860039868
+      ]
+    ],
+    "topology": {
+      "solids": 1,
+      "shells": 1,
+      "faces": 6
+    },
+    "reason": "Named assembly skin 4 is replaced by explicitly requested standalone skin 3; exclude it to avoid two overlapping skins",
+    "identical_geometry": false,
+    "width_difference_m": 0.019999999999999907
+  },
+  "layout": {
+    "assembly_up_axis": "+Z",
+    "assembly_long_axis": "+X",
+    "fixture_support_plane_z_m": 0.9000000000000069,
+    "fixture_assembly_cad_bounds_m": [
+      [
+        -1.3353208005592194,
+        -0.33470769027101804,
+        0.899999999900007
+      ],
+      [
+        0.2046791994407806,
+        0.36529230992898204,
+        1.1000000001000076
+      ]
+    ],
+    "registered_skin_assembly_cad_bounds_m": [
+      [
+        -1.3153208005592192,
+        -0.2547076901710179,
+        1.0300885714285783
+      ],
+      [
+        0.18467919944078082,
+        0.2852923098289821,
+        1.1146019269152128
+      ]
+    ],
+    "assembly_xy_center_m": [
+      -0.5653208005592194,
+      0.015292309828981998
+    ],
+    "normalization_translation_m": [
+      0.5653208005592194,
+      -0.015292309828981998,
+      -0.9000000000000069
+    ],
+    "normalized_fixture_bounds_m": [
+      [
+        -0.77,
+        -0.35000000010000004,
+        -9.999989725173464e-11
+      ],
+      [
+        0.77,
+        0.35000000010000004,
+        0.20000000010000074
+      ]
+    ],
+    "normalized_registered_skin_bounds_m": [
+      [
+        -0.7499999999999998,
+        -0.2699999999999999,
+        0.13008857142857144
+      ],
+      [
+        0.7500000000000002,
+        0.27000000000000013,
+        0.21460192691520585
+      ]
+    ],
+    "platform_top_height_m": 0.5,
+    "assembly_to_centered_platform_xyz_m": [
+      0.5653208005592194,
+      -0.015292309828981998,
+      -0.4000000000000069
+    ],
+    "assembly_to_centered_platform_rpy_deg": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "suggested_platform_xy_m": [
+      1.74,
+      0.9000000002000001
+    ],
+    "note": "Register only the standalone skin first, then apply ONE common layout transform to all components; fixtures need no leveling rotation"
+  },
+  "tessellation": {
+    "skin_deflection_mm": 0.05,
+    "fixture_deflection_mm": 0.15,
+    "angular_deflection_rad": 0.2,
+    "relative": false,
+    "decimation": "none"
+  },
+  "software": {
+    "cadquery-ocp-novtk": "7.9.3.1.1",
+    "numpy": "2.5.5",
+    "trimesh": "5.2.2",
+    "shapely": "2.2.0",
+    "mapbox-earcut": "2.1.0"
+  },
+  "total_triangle_count": 140069
+}

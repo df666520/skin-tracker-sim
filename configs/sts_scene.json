@@ -1,0 +1,221 @@
+{
+  "title": "STS + Radian Pro",
+  "robot_urdf": "../assets/demo_cell.urdf",
+  "rail_joint": "rail_joint",
+  "arm_joints": [
+    "joint_1",
+    "joint_2",
+    "joint_3",
+    "joint_4",
+    "joint_5",
+    "joint_6"
+  ],
+  "target_mount_link": "target_mount",
+  "target_yaw_joint": "target_yaw",
+  "target_pitch_joint": "target_pitch",
+  "tool_link": "tcp",
+  "carriage_link": "carriage",
+  "rail_limits_m": [
+    0.0,
+    4.2
+  ],
+  "stations_m": [
+    0.9,
+    1.7,
+    2.5,
+    3.3
+  ],
+  "initial_rail_m": 0.9,
+  "initial_arm_deg": [
+    90.0,
+    -25.0,
+    15.0,
+    0.0,
+    10.0,
+    0.0
+  ],
+  "tracker_position_m": [
+    1.7,
+    -2.2,
+    1.65
+  ],
+  "target_pitch_limits_deg": [
+    -90.0,
+    90.0
+  ],
+  "auto_aim": true,
+  "meshes": {},
+  "attached_target": {
+    "urdf": "../assets/sts_configured/mechanism.urdf",
+    "parent_link": "flange",
+    "joint_names": [
+      "group_joint_g002",
+      "group_joint_g003"
+    ],
+    "joint_labels": [
+      "link_1",
+      "link_2"
+    ],
+    "initial_joint_deg": [
+      0.0,
+      0.0
+    ],
+    "mount_xyz_m": [
+      -0.10509137969951686,
+      0.019462367465576526,
+      0.3195197600155753
+    ],
+    "mount_rpy_deg": [
+      101.75981837966047,
+      0.0,
+      90.0
+    ],
+    "demo_bracket": true,
+    "metadata": {
+      "source_export": "D:/gpt/mechanism-editor/outputs/mechanism_20261125_091503_877055_092658",
+      "mounting_status": "provisional_visual_mount",
+      "mount_reference_cad_m": [
+        -0.019462367465576565,
+        -0.11597343570117138,
+        0.029343779461610354
+      ],
+      "mount_reference_flange_m": [
+        -0.1,
+        0.0,
+        0.2
+      ],
+      "mounting_note": "演示安装点取第一转轴与 p0027 基座后端平面的交点；安装后第一轴沿法兰 +Z、第二轴沿 +Y。该位姿和示意支架用于可视化，未依据真实法兰孔位、工装图纸或标定结果确认。",
+      "optical_note": "User confirmed the STS optical centre, reference frame and +Y receiver axis. Geometric pointing uses that confirmed direction.",
+      "limits_note": "保留用户导出 URDF 的两轴及限位；其中正负 180 度为现有配置，未确认是设备实际行程。"
+    },
+    "optical": {
+      "link": "g003",
+      "center_cad_m": [
+        -0.01946236746557653,
+        0.01075946545580939,
+        0.0029605280229518293
+      ],
+      "frame_cad_rpy_deg": [
+        90.0,
+        11.759818379660459,
+        90.0
+      ],
+      "receiver_axis": "+Y",
+      "source": {
+        "project_json": "D:\\gpt\\mechanism-editor\\outputs\\mechanism_20261125_091503_877055_092658\\project.json",
+        "center_feature_id": "f_11c2af15e54e",
+        "center_feature_name": "特征_2",
+        "frame_feature_id": "f_37492d81a5cf",
+        "frame_feature_name": "特征_3",
+        "frame_origin_cad_m": [
+          -0.01946236746557653,
+          0.01075946545580939,
+          0.0029605280229518293
+        ],
+        "axis_initial_basis": "visual_opening_estimate",
+        "confirmed_receiver_axis": "+Y"
+      }
+    }
+  },
+  "tracker_mechanism": {
+    "urdf": "../assets/radian_pro_configured/mechanism.urdf",
+    "parent_link": "world",
+    "joint_names": [
+      "group_joint_g002",
+      "group_joint_g003"
+    ],
+    "joint_labels": [
+      "link_1（方位）",
+      "link_2（俯仰）"
+    ],
+    "initial_joint_deg": [
+      0.0,
+      0.0
+    ],
+    "mount_xyz_m": [
+      -4.0007333023475254e-15,
+      0.37290785611157967,
+      -0.24909601724534455
+    ],
+    "mount_rpy_deg": [
+      90.0,
+      0.0,
+      0.0
+    ],
+    "auto_aim": true,
+    "optical": {
+      "link": "g003",
+      "center_cad_m": [
+        4.000733302347525e-15,
+        0.2490960172453445,
+        0.3729078561115796
+      ],
+      "frame_cad_rpy_deg": [
+        -90.0,
+        6.361109362927034e-14,
+        -2.5444437451708134e-14
+      ],
+      "receiver_axis": "+Y",
+      "source": {
+        "project": "../assets/radian_pro_configured/project.json",
+        "center_feature_id": "f_bc9b174cc1e1",
+        "center_feature_name": "特征_2",
+        "frame_feature_id": "f_f06d37a1421a",
+        "frame_feature_name": "特征_3",
+        "center_source_method": "两轴最近点中点，在原工程 10 微米交线容差内作为交点",
+        "source_axes_distance_m": 1.999925649531775e-06,
+        "axis_status": "provisional_geometry_inference",
+        "axis_note": "默认 +Y 为用户参考坐标系的 +Y，约等于 CAD -Z；根据模型前端圆片及后方筒段判断，尚未经过出光轴标定，可在界面切换六个有符号轴。",
+        "axis_evidence": {
+          "front_part_id": "p0024",
+          "front_cylinder_candidate_id": "a0052",
+          "front_cylinder_radius_m": 0.018796,
+          "front_cad_z_relative_to_center_range_m": [
+            -0.09744338095670294,
+            -0.09560407102590154
+          ],
+          "front_surface_normal_cad_approx": [
+            0.0,
+            0.008622,
+            -0.999963
+          ],
+          "internal_cylinder_part_id": "p0012",
+          "internal_cad_z_relative_to_center_range_m": [
+            -0.08116997182851383,
+            -0.05632300079351017
+          ],
+          "front_normal_vs_reference_axis_deg_approx": 0.494
+        }
+      }
+    },
+    "metadata": {
+      "source_project": "D:/gpt/mechanism-editor/projects/Radian Pro_edited.json",
+      "source_export": "D:/gpt/mechanism-editor/outputs/mechanism_20261125_091503_877055_092658_092715",
+      "source_robot_name": "RadianPro",
+      "mounting_note": "CAD +Y 通过绕 X 正转 90 度变为世界 +Z。mount_xyz=-R*center_cad，使零位光心位于 tracker_position_m 所指定的平移锚点；该刚体安装用于可视化，保留原 URDF 两轴与微米级偏置，不表示真实安装标定。",
+      "zero_emission_direction_anchor": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "base_support": {
+        "coordinate_frame": "zero_optical_anchor",
+        "base_bottom_part_id": "p0036",
+        "axis_center_xy_m": [
+          0.0,
+          -9.999628247659763e-07
+        ],
+        "base_bottom_z_m": -0.2521440172453446,
+        "bottom_outline_radius_m_approx": 0.060961,
+        "suggested_plate_radius_m": 0.075,
+        "suggested_plate_thickness_m": 0.012,
+        "suggested_plate_center_m": [
+          0.0,
+          -9.999628247659763e-07,
+          -0.2581440172453445
+        ],
+        "note": "支撑盘上表面接触基座最低模型轮廓，仅为示意三脚架放置依据；支架随平移锚点移动，不随仪器两转轴运动。"
+      }
+    }
+  }
+}

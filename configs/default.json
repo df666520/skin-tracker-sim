@@ -1,0 +1,47 @@
+{
+  "title": "蒙皮加工 · 主动靶标演示",
+  "robot_urdf": "../assets/demo_cell.urdf",
+  "rail_joint": "rail_joint",
+  "arm_joints": [
+    "joint_1",
+    "joint_2",
+    "joint_3",
+    "joint_4",
+    "joint_5",
+    "joint_6"
+  ],
+  "target_mount_link": "target_mount",
+  "target_yaw_joint": "target_yaw",
+  "target_pitch_joint": "target_pitch",
+  "tool_link": "tcp",
+  "carriage_link": "carriage",
+  "rail_limits_m": [
+    0.0,
+    4.2
+  ],
+  "stations_m": [
+    0.9,
+    1.7,
+    2.5,
+    3.3
+  ],
+  "initial_rail_m": 0.9,
+  "initial_arm_deg": [
+    90.0,
+    -25.0,
+    15.0,
+    0.0,
+    10.0,
+    0.0
+  ],
+  "tracker_position_m": [
+    1.7,
+    -2.2,
+    1.65
+  ],
+  "target_pitch_limits_deg": [
+    -90.0,
+    90.0
+  ],
+  "meshes": {}
+}

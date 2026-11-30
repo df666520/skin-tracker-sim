@@ -1,0 +1,425 @@
+{
+  "title": "KR300 · Horizontal skin machining cell",
+  "robot_urdf": "../assets/kr300_r2700_2/workcell.urdf",
+  "rail_joint": "rail_joint",
+  "arm_joints": [
+    "joint_1",
+    "joint_2",
+    "joint_3",
+    "joint_4",
+    "joint_5",
+    "joint_6"
+  ],
+  "target_mount_link": "target_mount",
+  "target_yaw_joint": "target_yaw",
+  "target_pitch_joint": "target_pitch",
+  "tool_link": "tool_assembly",
+  "carriage_link": "carriage",
+  "rail_limits_m": [
+    0.0,
+    4.2
+  ],
+  "stations_m": [
+    0.9,
+    1.7,
+    2.5,
+    3.3
+  ],
+  "initial_rail_m": 3.3,
+  "initial_arm_deg": [
+    -90.0,
+    -72.0,
+    66.0,
+    -6.612033662376386e-47,
+    6.0,
+    -9.18338008663387e-47
+  ],
+  "tracker_position_m": [
+    5.954991371029153,
+    1.8537752522327984,
+    1.65
+  ],
+  "target_pitch_limits_deg": [
+    -90.0,
+    90.0
+  ],
+  "auto_aim": true,
+  "meshes": {},
+  "attached_target": {
+    "urdf": "../assets/sts_configured/mechanism.urdf",
+    "parent_link": "flange",
+    "joint_names": [
+      "group_joint_g002",
+      "group_joint_g003"
+    ],
+    "joint_labels": [
+      "link_1",
+      "link_2"
+    ],
+    "initial_joint_deg": [
+      73.56688797345168,
+      159.026782125111
+    ],
+    "mount_xyz_m": [
+      0.5050914,
+      0.0194624,
+      0.2095197600155753
+    ],
+    "mount_rpy_deg": [
+      101.75981837966047,
+      0.0,
+      90.0
+    ],
+    "demo_bracket": true,
+    "metadata": {
+      "source_export": "D:/gpt/mechanism-editor/outputs/mechanism_20261125_091503_877055_092658",
+      "mounting_status": "spindle_shoulder_side_bracket_visual_mount",
+      "mount_reference_cad_m": [
+        -0.019462367465576565,
+        -0.11597343570117138,
+        0.029343779461610354
+      ],
+      "mount_reference_flange_m": [
+        0.5101827796995168,
+        3.253442343656432e-08,
+        0.09
+      ],
+      "mounting_note": "Side-mounted STS follows the supplied reference image. The shoulder sector and arm support a 110 x 110 x 10 mm tray. Original side XY and installation rotation are preserved; the fixed base rests on the tray top at flange z=0.09m.",
+      "optical_note": "User confirmed the STS optical centre, reference frame and +Y receiver axis. Geometric pointing uses that confirmed direction.",
+      "limits_note": "保留用户导出 URDF 的两轴及限位；其中正负 180 度为现有配置，未确认是设备实际行程。",
+      "robot_mount_note": "Bracket contacts the spindle shoulder at CAD z=1.99m, not the top of the upper cylinder. Bracket and STS mounting pose are independently defined relative to flange; original STS joints and optical definitions remain unchanged.",
+      "plate_contact": {
+        "shoulder_cad_center_m": [
+          2.054,
+          0.0,
+          1.99
+        ],
+        "shoulder_flange_center_m": [
+          0.264,
+          0.0,
+          0.08
+        ],
+        "sector_radii_m": [
+          0.081,
+          0.099
+        ],
+        "sector_angle_deg": [
+          -60,
+          60
+        ],
+        "sts_bottom_part": "p0027",
+        "plate_top_flange_m": [
+          0.5101827796995168,
+          3.253442343656432e-08,
+          0.09
+        ],
+        "reference_image": "codex-clipboard-73176539-7440-4e79-975f-e6d83947d62e.png"
+      }
+    },
+    "optical": {
+      "link": "g003",
+      "center_cad_m": [
+        -0.01946236746557653,
+        0.01075946545580939,
+        0.0029605280229518293
+      ],
+      "frame_cad_rpy_deg": [
+        90.0,
+        11.759818379660459,
+        90.0
+      ],
+      "receiver_axis": "+Y",
+      "source": {
+        "project_json": "D:\\gpt\\mechanism-editor\\outputs\\mechanism_20261125_091503_877055_092658\\project.json",
+        "center_feature_id": "f_11c2af15e54e",
+        "center_feature_name": "特征_2",
+        "frame_feature_id": "f_37492d81a5cf",
+        "frame_feature_name": "特征_3",
+        "frame_origin_cad_m": [
+          -0.01946236746557653,
+          0.01075946545580939,
+          0.0029605280229518293
+        ],
+        "axis_initial_basis": "visual_opening_estimate",
+        "confirmed_receiver_axis": "+Y"
+      }
+    },
+    "appearance": {
+      "group_colors": {
+        "g001": [
+          57,
+          67,
+          79
+        ],
+        "g002": [
+          255,
+          0,
+          0
+        ],
+        "g003": [
+          131,
+          142,
+          150
+        ]
+      },
+      "part_colors": {}
+    },
+    "mount_plate": {
+      "size_m": [
+        0.11,
+        0.11,
+        0.01
+      ],
+      "xyz_m": [
+        0.5101827796995169,
+        0.0,
+        0.085
+      ],
+      "rpy_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "color": [
+        170,
+        184,
+        200
+      ],
+      "mesh_path": "../assets/kr300_r2700_2/sts_side_bracket.stl"
+    }
+  },
+  "tracker_mechanism": {
+    "urdf": "../assets/radian_pro_configured/mechanism.urdf",
+    "parent_link": "world",
+    "joint_names": [
+      "group_joint_g002",
+      "group_joint_g003"
+    ],
+    "joint_labels": [
+      "link_1（方位）",
+      "link_2（俯仰）"
+    ],
+    "initial_joint_deg": [
+      73.56688803586891,
+      20.97321786955719
+    ],
+    "mount_xyz_m": [
+      -4.0007333023475254e-15,
+      0.37290785611157967,
+      -0.24909601724534455
+    ],
+    "mount_rpy_deg": [
+      90.0,
+      0.0,
+      0.0
+    ],
+    "auto_aim": true,
+    "optical": {
+      "link": "g003",
+      "center_cad_m": [
+        4.000733302347525e-15,
+        0.2490960172453445,
+        0.3729078561115796
+      ],
+      "frame_cad_rpy_deg": [
+        -90.0,
+        6.361109362927034e-14,
+        -2.5444437451708134e-14
+      ],
+      "receiver_axis": "+Y",
+      "source": {
+        "project": "../assets/radian_pro_configured/project.json",
+        "center_feature_id": "f_bc9b174cc1e1",
+        "center_feature_name": "特征_2",
+        "frame_feature_id": "f_f06d37a1421a",
+        "frame_feature_name": "特征_3",
+        "center_source_method": "两轴最近点中点，在原工程 10 微米交线容差内作为交点",
+        "source_axes_distance_m": 1.999925649531775e-06,
+        "axis_status": "provisional_geometry_inference",
+        "axis_note": "默认 +Y 为用户参考坐标系的 +Y，约等于 CAD -Z；根据模型前端圆片及后方筒段判断，尚未经过出光轴标定，可在界面切换六个有符号轴。",
+        "axis_evidence": {
+          "front_part_id": "p0024",
+          "front_cylinder_candidate_id": "a0052",
+          "front_cylinder_radius_m": 0.018796,
+          "front_cad_z_relative_to_center_range_m": [
+            -0.09744338095670294,
+            -0.09560407102590154
+          ],
+          "front_surface_normal_cad_approx": [
+            0.0,
+            0.008622,
+            -0.999963
+          ],
+          "internal_cylinder_part_id": "p0012",
+          "internal_cad_z_relative_to_center_range_m": [
+            -0.08116997182851383,
+            -0.05632300079351017
+          ],
+          "front_normal_vs_reference_axis_deg_approx": 0.494
+        }
+      }
+    },
+    "metadata": {
+      "source_project": "D:/gpt/mechanism-editor/projects/Radian Pro_edited.json",
+      "source_export": "D:/gpt/mechanism-editor/outputs/mechanism_20261125_091503_877055_092658_092715",
+      "source_robot_name": "RadianPro",
+      "mounting_note": "CAD +Y 通过绕 X 正转 90 度变为世界 +Z。mount_xyz=-R*center_cad，使零位光心位于 tracker_position_m 所指定的平移锚点；该刚体安装用于可视化，保留原 URDF 两轴与微米级偏置，不表示真实安装标定。",
+      "zero_emission_direction_anchor": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "base_support": {
+        "coordinate_frame": "zero_optical_anchor",
+        "base_bottom_part_id": "p0036",
+        "axis_center_xy_m": [
+          0.0,
+          -9.999628247659763e-07
+        ],
+        "base_bottom_z_m": -0.2521440172453446,
+        "bottom_outline_radius_m_approx": 0.060961,
+        "suggested_plate_radius_m": 0.075,
+        "suggested_plate_thickness_m": 0.012,
+        "suggested_plate_center_m": [
+          0.0,
+          -9.999628247659763e-07,
+          -0.2581440172453445
+        ],
+        "note": "支撑盘上表面接触基座最低模型轮廓，仅为示意三脚架放置依据；支架随平移锚点移动，不随仪器两转轴运动。"
+      }
+    },
+    "appearance": {
+      "group_colors": {
+        "g001": [
+          53,
+          63,
+          76
+        ],
+        "g002": [
+          255,
+          0,
+          0
+        ],
+        "g003": [
+          89,
+          89,
+          97
+        ]
+      },
+      "part_colors": {
+        "p0034": [
+          191,
+          199,
+          207
+        ],
+        "p0036": [
+          135,
+          146,
+          157
+        ]
+      }
+    }
+  },
+  "initial_target_deg": [
+    0.0,
+    0.0
+  ],
+  "initial_view": "overview",
+  "default_save_filename": "saved_kr300_scene.json",
+  "robot_metadata": {
+    "name": "KUKA KR300 R2700-2",
+    "joint_labels": [
+      "A1",
+      "A2",
+      "A3",
+      "A4",
+      "A5",
+      "A6"
+    ],
+    "base_link": "robot_base",
+    "flange_link": "flange",
+    "source_project": "D:/gpt/iPoint3D-suite",
+    "source_loader": "Robot_Machining/robot_machining.py:982",
+    "source_scene": "saved_tracking_scene.json",
+    "source_scene_sha256": "dbf7fd61c6769d2ead16f6cd6c1ec549f6c2393fb4e1cba95f0739fa80c3a0f9",
+    "joint_convention": "Original displayed A1..A6 angles; A2 +90 and A3 -90 biases are encoded in URDF origins.",
+    "cad_pose_raw_deg": [
+      0,
+      -90,
+      90,
+      0,
+      0,
+      0
+    ],
+    "initial_pose_note": "Preserved the current user-saved robot pose while replacing the workpiece layout; no machining pose or trajectory is inferred.",
+    "tool": "Original tool_asm2.STEP, already assembled and rigidly following A1..A6.",
+    "tcp_status": "unset: no persistent TCP value was found in the source simulation",
+    "flange_status": "CAD-derived mounting reference at [1.790,0,1.910]m with original CAD orientation; not controller calibration",
+    "rail_status": "Existing illustrative rail; enlarged carriage plate supports imported base."
+  },
+  "workpiece_setup": {
+    "skin_mesh": "../assets/skin_fixture_configured/meshes/skin.stl",
+    "fixture_meshes": [
+      "../assets/skin_fixture_configured/meshes/fixture_1.stl",
+      "../assets/skin_fixture_configured/meshes/fixture_2.stl",
+      "../assets/skin_fixture_configured/meshes/fixture_3.stl",
+      "../assets/skin_fixture_configured/meshes/support_insert.stl"
+    ],
+    "skin_registration": {
+      "xyz_m": [
+        -0.5653208005592192,
+        0.015292309828982109,
+        1.0300885714285783
+      ],
+      "rpy_deg": [
+        0.0,
+        0.0,
+        90.0
+      ]
+    },
+    "platform_height_m": 0.5,
+    "platform_size_m": [
+      1.74,
+      0.9
+    ],
+    "platform_xy_m": [
+      3.3,
+      2.3
+    ],
+    "platform_yaw_deg": 0.0,
+    "skin_color": [
+      112,
+      172,
+      198
+    ],
+    "fixture_color": [
+      144,
+      153,
+      163
+    ],
+    "platform_color": [
+      73,
+      88,
+      107
+    ],
+    "metadata": {
+      "source_skin": "D:/gpt/仿真布局/梁昊宇重画模型/蒙皮加工件3.STEP",
+      "source_fixtures": "D:/gpt/仿真布局/梁昊宇重画模型/三夹具蒙皮加工.STEP",
+      "fixture_components": [
+        "NAUO1: assembly 6",
+        "NAUO2: fixture 2",
+        "NAUO3: fixture 3",
+        "NAUO4: curved support insert"
+      ],
+      "excluded_component": "NAUO5: built-in skin 4, replaced by separately specified skin 3",
+      "registration_note": "Shared cylinder axes/radii and longitudinal midpoint; skin3 is 20mm wider than built-in skin4.",
+      "platform_note": "Long side parallel to rail; platform bottom at world z=0; height lifts fixtures and skin together.",
+      "cad_fixture_base_z_m": 0.9
+    }
+  },
+  "geometry_assets": {
+    "skin": "../assets/skin_fixture_configured/skin_topology.json"
+  },
+  "tool_visible": true,
+  "flange_link": "flange"
+}

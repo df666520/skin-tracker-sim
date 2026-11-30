@@ -1,0 +1,109 @@
+/* Full-height, independently paged sidebars. The native canvas stays mounted. */
+:root:has(#skin-menu-marker[data-mode="workbench"]) {
+  --skin-left-width: clamp(260px, 21vw, 300px);
+  --skin-right-width: clamp(300px, 25vw, 360px);
+  --skin-top: 60px;
+}
+[data-floating-window]:has(#skin-menu-marker[data-mode="workbench"]) {
+  left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important;
+  transform: none !important; border: 0; border-radius: 0; box-shadow: none;
+  background: transparent; pointer-events: none;
+}
+[data-floating-window]:has(#skin-menu-marker[data-mode="workbench"]) [data-dock-unmergeable-header],
+[data-floating-window]:has(#skin-menu-marker[data-mode="workbench"]) [data-dock-resize] { display: none !important; }
+[data-floating-window]:has(#skin-menu-marker[data-mode="workbench"]) .mantine-ScrollArea-viewport { overflow: visible !important; }
+[data-dock-root]:has(#skin-menu-marker[data-mode="workbench"]) { background: #e9eef3; }
+[data-dock-root]:has(#skin-menu-marker[data-mode="workbench"]) > div:first-child {
+  top: calc(var(--skin-top) + 34px) !important; bottom: 32px !important;
+  left: calc(var(--skin-left-width) + 16px) !important;
+  right: calc(var(--skin-right-width) + 16px) !important;
+}
+div:has(> div > #skin-menu-marker[data-mode="workbench"]) {
+  position: static; padding: 0 !important; height: 100%;
+}
+div:has(> div > #skin-menu-marker[data-mode="workbench"]) > div:has(> #skin-menu-marker) {
+  position: absolute; inset: 0 0 auto 0; height: 52px; background: #f7f9fb;
+  border-bottom: 1px solid #cbd6e0; pointer-events: auto;
+}
+#skin-menu-marker[data-mode="workbench"] { height: 100%; padding: 0 20px; gap: 20px; align-items: center; }
+#skin-menu-marker[data-mode="workbench"] strong { font-size: 18px; }
+#skin-menu-marker[data-mode="workbench"] span { font-size: 10px; letter-spacing: 1px; }
+div:has(> div > #skin-menu-marker[data-mode="workbench"]) > div:has(label[for="__MODE_ID__"]) {
+  position: absolute; right: 16px; top: 8px; width: 300px; pointer-events: auto;
+}
+div:has(> div > #skin-menu-marker[data-mode="workbench"]) > .mantine-Paper-root {
+  position: absolute; top: var(--skin-top); bottom: 34px; margin: 0 !important;
+  padding: 0 8px 12px; border: 1px solid #cbd6e0; border-radius: 5px;
+  background: #f7f9fb; overflow: auto; scrollbar-width: thin; pointer-events: auto;
+}
+div:has(> div > #skin-menu-marker[data-mode="workbench"]) > .mantine-Paper-root:has(#skin-left-zone) {
+  left: 8px; width: var(--skin-left-width);
+}
+div:has(> div > #skin-menu-marker[data-mode="workbench"]) > .mantine-Paper-root:has(#skin-right-zone) {
+  right: 8px; width: var(--skin-right-width);
+}
+/* Always-open zone titles. A click here must not collapse an entire workspace. */
+div:has(> div > #skin-menu-marker[data-mode="workbench"]) > .mantine-Paper-root > .mantine-Paper-root {
+  position: sticky; top: 0; left: 0; transform: none; z-index: 4;
+  padding: 10px 4px 9px; margin: 0 -1px; border-bottom: 1px solid #d7e0e8;
+  border-radius: 0; background: #f7f9fb; color: #243e53; font-size: 14px;
+  font-weight: 650; pointer-events: none;
+}
+div:has(> div > #skin-menu-marker[data-mode="workbench"]) > .mantine-Paper-root > .mantine-Paper-root svg { display: none; }
+#skin-left-zone, #skin-right-zone { display: none; }
+/* These UUIDs identify only the two native button groups, not their parents. */
+div:has(> div > #skin-menu-marker[data-mode="workbench"]) div:has(> div > div > p > label:is([for="__LEFT_NAV_ID__"],[for="__RIGHT_NAV_ID__"])) {
+  position: sticky; top: 40px; z-index: 3; padding: 8px 0 4px !important; background: #f7f9fb;
+}
+div:has(> div > #skin-menu-marker[data-mode="workbench"]) div:has(label:is([for="__LEFT_NAV_ID__"],[for="__RIGHT_NAV_ID__"])) > div > div:first-child:has(> p > label) { display: none; }
+div:has(> div > #skin-menu-marker[data-mode="workbench"]) .mantine-Flex-root:has(> button) { gap: 3px; }
+div:has(> div > #skin-menu-marker[data-mode="workbench"]) div:has(> div > div > p > label:is([for="__LEFT_NAV_ID__"],[for="__RIGHT_NAV_ID__"])) button {
+  min-width: 0; flex: 1; height: 32px; padding: 0 5px;
+  background: transparent; color: #53697d; border: 0; border-bottom: 3px solid transparent;
+  border-radius: 3px 3px 0 0; font-size: 12px; font-weight: 600;
+}
+div:has(> div > #skin-menu-marker[data-mode="workbench"]) div:has(> div > div > p > label[for="__LEFT_NAV_ID__"]) button:nth-child(__LEFT_INDEX__),
+div:has(> div > #skin-menu-marker[data-mode="workbench"]) div:has(> div > div > p > label[for="__RIGHT_NAV_ID__"]) button:nth-child(__RIGHT_INDEX__) {
+  background: #fff; color: #087e86; border-bottom-color: #1397a0;
+}
+/* Each selected page may contain several existing operation groups. */
+div:has(> div > #skin-menu-marker[data-mode="workbench"]) > .mantine-Paper-root > div[aria-hidden] > div > div > .mantine-Paper-root {
+  margin-top: 16px !important; padding: 0 8px 6px; border-radius: 4px;
+  background: #fff; border-color: #dbe3ea;
+}
+div:has(> div > #skin-menu-marker[data-mode="workbench"]) > .mantine-Paper-root > div[aria-hidden] > div > div > .mantine-Paper-root > .mantine-Paper-root {
+  position: static; transform: none; padding: 8px 2px; margin: 0;
+  border-bottom: 1px solid #e5ebf0; font-weight: 600; color: #29465d; pointer-events: none;
+}
+div:has(> div > #skin-menu-marker[data-mode="workbench"]) > .mantine-Paper-root > div[aria-hidden] > div > div > .mantine-Paper-root > .mantine-Paper-root svg { display: none; }
+/* Keep XYZ triplets usable in either narrow side panel. */
+div:has(> div > #skin-menu-marker[data-mode="workbench"]) .mantine-Flex-root:has(> div > p > label):has(.mantine-NumberInput-root ~ .mantine-NumberInput-root) {
+  flex-direction: column; align-items: stretch !important; gap: 3px;
+}
+div:has(> div > #skin-menu-marker[data-mode="workbench"]) .mantine-Flex-root:has(> div > p > label):has(.mantine-NumberInput-root ~ .mantine-NumberInput-root) > div:first-child { width: auto !important; }
+div:has(> div > #skin-menu-marker[data-mode="workbench"]) > div:has(> #skin-workbench-status) {
+  position: absolute; top: var(--skin-top); left: calc(var(--skin-left-width) + 16px);
+  right: calc(var(--skin-right-width) + 16px); height: 34px; pointer-events: auto;
+}
+#skin-workbench-status { padding: 8px 10px; font-size: 11px; color: #62768a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#skin-workbench-status span { margin-right: 16px; font-weight: 650; color: #29465d; }
+div:has(> div > #skin-menu-marker[data-mode="workbench"]) > div:has(> #skin-menu-footer) {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 28px;
+  border-top: 1px solid #cbd6e0; background: #f7f9fb; pointer-events: auto;
+}
+@media (max-width: 1199px) {
+  #skin-menu-marker[data-mode="workbench"] span { display: none; }
+}
+@media (max-width: 899px) {
+  /* Compact windows place both managers below the viewport. */
+  :root:has(#skin-menu-marker[data-mode="workbench"]) {
+    --skin-left-width: calc(50vw - 12px); --skin-right-width: calc(50vw - 12px);
+  }
+  [data-dock-root]:has(#skin-menu-marker[data-mode="workbench"]) > div:first-child {
+    left: 8px !important; right: 8px !important; top: 60px !important; bottom: 52% !important;
+  }
+  div:has(> div > #skin-menu-marker[data-mode="workbench"]) > .mantine-Paper-root { top: 49%; }
+  div:has(> div > #skin-menu-marker[data-mode="workbench"]) > div:has(> #skin-workbench-status) { display: none; }
+  #skin-menu-marker[data-mode="workbench"] strong { font-size: 14px; }
+  div:has(> div > #skin-menu-marker[data-mode="workbench"]) > div:has(label[for="__MODE_ID__"]) { width: 230px; right: 8px; }
+}

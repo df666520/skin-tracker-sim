@@ -1,0 +1,375 @@
+<?xml version="1.0"?>
+<!--
+  Original schematic workcell model for the skin-tracker-sim demonstration.
+  This is NOT a KUKA model and is NOT calibrated to any real robot.
+  All lengths are metres; all angles are radians. No external meshes needed.
+
+  Rail coordinate: world X; carriage centre height = 0.38 m.
+  Arm axes: joint_1 +Z, joint_2 -Y, joint_3 -Y, joint_4 +X, joint_5 +Y, joint_6 +X.
+  Target axes: yaw +Z, pitch -Y; both intersect at target_mount origin.
+  target_head origin is the ideal optical centre; its optical axis is +X.
+  The ring around the aperture is schematic and surrounds that centre.
+  Suggested arm pose [joint_1..joint_6] = [pi/2, -25deg, 15deg, 0, 10deg, 0].
+-->
+<robot name="schematic_skin_processing_cell">
+  <material name="industrial_orange"><color rgba="0.96 0.33 0.055 1"/></material>
+  <material name="orange_highlight"><color rgba="1.0 0.49 0.12 1"/></material>
+  <material name="charcoal"><color rgba="0.075 0.095 0.12 1"/></material>
+  <material name="dark_grey"><color rgba="0.19 0.23 0.28 1"/></material>
+  <material name="steel"><color rgba="0.57 0.64 0.70 1"/></material>
+  <material name="light_steel"><color rgba="0.81 0.87 0.91 1"/></material>
+  <material name="target_blue"><color rgba="0.055 0.40 0.70 1"/></material>
+  <material name="target_cyan"><color rgba="0.10 0.84 0.94 1"/></material>
+  <material name="optical_glass"><color rgba="0.035 0.075 0.12 1"/></material>
+  <material name="status_green"><color rgba="0.20 0.95 0.58 1"/></material>
+
+  <link name="world"/>
+  <!-- The application draws the long fixed rail. -->
+  <link name="rail_base"/>
+  <joint name="world_to_rail" type="fixed">
+    <parent link="world"/><child link="rail_base"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <joint name="rail_joint" type="prismatic">
+    <parent link="rail_base"/><child link="carriage"/>
+    <origin xyz="0 0 0.38" rpy="0 0 0"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="0" upper="4.2" effort="10000" velocity="0.5"/>
+  </joint>
+  <link name="carriage">
+    <visual name="carriage_body">
+      <geometry><box size="0.64 0.62 0.18"/></geometry><material name="charcoal"/>
+    </visual>
+    <visual name="machined_top_plate">
+      <origin xyz="0 0 0.105"/>
+      <geometry><box size="0.59 0.57 0.03"/></geometry><material name="steel"/>
+    </visual>
+    <visual name="front_trim">
+      <origin xyz="0 0.316 0.0"/>
+      <geometry><box size="0.53 0.016 0.06"/></geometry><material name="industrial_orange"/>
+    </visual>
+    <visual name="rear_trim">
+      <origin xyz="0 -0.316 0.0"/>
+      <geometry><box size="0.53 0.016 0.06"/></geometry><material name="industrial_orange"/>
+    </visual>
+    <visual name="linear_bearing_left">
+      <origin xyz="0 0.20 -0.12"/>
+      <geometry><box size="0.50 0.12 0.08"/></geometry><material name="steel"/>
+    </visual>
+    <visual name="linear_bearing_right">
+      <origin xyz="0 -0.20 -0.12"/>
+      <geometry><box size="0.50 0.12 0.08"/></geometry><material name="steel"/>
+    </visual>
+  </link>
+
+  <joint name="carriage_to_base" type="fixed">
+    <parent link="carriage"/><child link="robot_base"/>
+    <origin xyz="0 0 0.12"/>
+  </joint>
+  <link name="robot_base">
+    <visual name="base_foot">
+      <origin xyz="0 0 0.025"/>
+      <geometry><cylinder radius="0.25" length="0.05"/></geometry><material name="dark_grey"/>
+    </visual>
+    <visual name="base_pedestal">
+      <origin xyz="0 0 0.09"/>
+      <geometry><cylinder radius="0.215" length="0.10"/></geometry><material name="industrial_orange"/>
+    </visual>
+    <visual name="base_bearing">
+      <origin xyz="0 0 0.145"/>
+      <geometry><cylinder radius="0.222" length="0.025"/></geometry><material name="steel"/>
+    </visual>
+  </link>
+
+  <joint name="joint_1" type="revolute">
+    <parent link="robot_base"/><child link="base_yaw"/>
+    <origin xyz="0 0 0.16"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-2.96705972839" upper="2.96705972839" effort="500" velocity="1.6"/>
+  </joint>
+  <link name="base_yaw">
+    <visual name="turntable">
+      <origin xyz="0 0 0.035"/>
+      <geometry><cylinder radius="0.205" length="0.07"/></geometry><material name="charcoal"/>
+    </visual>
+    <visual name="shoulder_tower">
+      <origin xyz="0 0 0.175"/>
+      <geometry><box size="0.29 0.32 0.29"/></geometry><material name="industrial_orange"/>
+    </visual>
+    <visual name="shoulder_back_cover">
+      <origin xyz="-0.165 0 0.17"/>
+      <geometry><box size="0.045 0.25 0.23"/></geometry><material name="charcoal"/>
+    </visual>
+    <visual name="tower_side_panel">
+      <origin xyz="0 -0.164 0.16"/>
+      <geometry><box size="0.18 0.012 0.15"/></geometry><material name="orange_highlight"/>
+    </visual>
+  </link>
+
+  <joint name="joint_2" type="revolute">
+    <parent link="base_yaw"/><child link="upper_arm"/>
+    <origin xyz="0 0 0.30"/>
+    <axis xyz="0 -1 0"/>
+    <limit lower="-2.26892802759" upper="1.48352986420" effort="500" velocity="1.5"/>
+  </joint>
+  <link name="upper_arm">
+    <visual name="shoulder_hub">
+      <origin rpy="1.57079632679 0 0"/>
+      <geometry><cylinder radius="0.19" length="0.37"/></geometry><material name="industrial_orange"/>
+    </visual>
+    <visual name="shoulder_motor">
+      <origin xyz="0 -0.235 0" rpy="1.57079632679 0 0"/>
+      <geometry><cylinder radius="0.14" length="0.105"/></geometry><material name="charcoal"/>
+    </visual>
+    <visual name="shoulder_cap">
+      <origin xyz="0 0.194 0" rpy="1.57079632679 0 0"/>
+      <geometry><cylinder radius="0.13" length="0.025"/></geometry><material name="dark_grey"/>
+    </visual>
+    <visual name="upper_arm_casting">
+      <origin xyz="0 0 0.45"/>
+      <geometry><box size="0.23 0.27 0.78"/></geometry><material name="industrial_orange"/>
+    </visual>
+    <visual name="upper_arm_ridge">
+      <origin xyz="0.119 0 0.46"/>
+      <geometry><box size="0.025 0.20 0.59"/></geometry><material name="orange_highlight"/>
+    </visual>
+    <visual name="upper_arm_service_panel">
+      <origin xyz="-0.121 0 0.47"/>
+      <geometry><box size="0.02 0.18 0.48"/></geometry><material name="charcoal"/>
+    </visual>
+    <visual name="elbow_outer_housing">
+      <origin xyz="0 0 0.9" rpy="1.57079632679 0 0"/>
+      <geometry><cylinder radius="0.16" length="0.30"/></geometry><material name="industrial_orange"/>
+    </visual>
+  </link>
+
+  <joint name="joint_3" type="revolute">
+    <parent link="upper_arm"/><child link="forearm"/>
+    <origin xyz="0 0 0.9"/>
+    <axis xyz="0 -1 0"/>
+    <limit lower="-2.61799387799" upper="2.44346095279" effort="350" velocity="1.7"/>
+  </joint>
+  <link name="forearm">
+    <visual name="elbow_cap">
+      <origin xyz="0 -0.174 0" rpy="1.57079632679 0 0"/>
+      <geometry><cylinder radius="0.132" length="0.06"/></geometry><material name="charcoal"/>
+    </visual>
+    <visual name="elbow_ring">
+      <origin xyz="0 0.162 0" rpy="1.57079632679 0 0"/>
+      <geometry><cylinder radius="0.115" length="0.025"/></geometry><material name="steel"/>
+    </visual>
+    <visual name="forearm_main">
+      <origin xyz="0.365 0 0"/>
+      <geometry><box size="0.73 0.22 0.22"/></geometry><material name="industrial_orange"/>
+    </visual>
+    <visual name="forearm_upper_ridge">
+      <origin xyz="0.39 0 0.115"/>
+      <geometry><box size="0.54 0.16 0.025"/></geometry><material name="orange_highlight"/>
+    </visual>
+    <visual name="forearm_service_panel">
+      <origin xyz="0.38 -0.115 0"/>
+      <geometry><box size="0.46 0.018 0.13"/></geometry><material name="charcoal"/>
+    </visual>
+    <visual name="wrist_bearing_housing">
+      <origin xyz="0.74 0 0" rpy="0 1.57079632679 0"/>
+      <geometry><cylinder radius="0.135" length="0.14"/></geometry><material name="industrial_orange"/>
+    </visual>
+  </link>
+
+  <joint name="joint_4" type="revolute">
+    <parent link="forearm"/><child link="wrist_roll"/>
+    <origin xyz="0.78 0 0"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-6.28318530718" upper="6.28318530718" effort="100" velocity="2.8"/>
+  </joint>
+  <link name="wrist_roll">
+    <visual name="roll_bearing">
+      <origin xyz="0.035 0 0" rpy="0 1.57079632679 0"/>
+      <geometry><cylinder radius="0.126" length="0.06"/></geometry><material name="charcoal"/>
+    </visual>
+    <visual name="roll_body">
+      <origin xyz="0.115 0 0" rpy="0 1.57079632679 0"/>
+      <geometry><cylinder radius="0.102" length="0.12"/></geometry><material name="industrial_orange"/>
+    </visual>
+    <visual name="pitch_fork_left">
+      <origin xyz="0.16 0.095 0"/>
+      <geometry><box size="0.16 0.04 0.16"/></geometry><material name="industrial_orange"/>
+    </visual>
+    <visual name="pitch_fork_right">
+      <origin xyz="0.16 -0.095 0"/>
+      <geometry><box size="0.16 0.04 0.16"/></geometry><material name="industrial_orange"/>
+    </visual>
+  </link>
+
+  <joint name="joint_5" type="revolute">
+    <parent link="wrist_roll"/><child link="wrist_pitch"/>
+    <origin xyz="0.18 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-2.09439510239" upper="2.09439510239" effort="100" velocity="2.8"/>
+  </joint>
+  <link name="wrist_pitch">
+    <visual name="pitch_hub">
+      <origin rpy="1.57079632679 0 0"/>
+      <geometry><cylinder radius="0.085" length="0.19"/></geometry><material name="charcoal"/>
+    </visual>
+    <visual name="pitch_front_body">
+      <origin xyz="0.085 0 0"/>
+      <geometry><box size="0.17 0.13 0.13"/></geometry><material name="industrial_orange"/>
+    </visual>
+    <visual name="pitch_cap_left">
+      <origin xyz="0 0.106 0" rpy="1.57079632679 0 0"/>
+      <geometry><cylinder radius="0.060" length="0.025"/></geometry><material name="steel"/>
+    </visual>
+    <visual name="pitch_cap_right">
+      <origin xyz="0 -0.106 0" rpy="1.57079632679 0 0"/>
+      <geometry><cylinder radius="0.060" length="0.025"/></geometry><material name="dark_grey"/>
+    </visual>
+  </link>
+
+  <joint name="joint_6" type="revolute">
+    <parent link="wrist_pitch"/><child link="wrist_tool_roll"/>
+    <origin xyz="0.16 0 0"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-6.28318530718" upper="6.28318530718" effort="60" velocity="3.5"/>
+  </joint>
+  <link name="wrist_tool_roll">
+    <visual name="tool_roll_bearing">
+      <origin xyz="0.025 0 0" rpy="0 1.57079632679 0"/>
+      <geometry><cylinder radius="0.082" length="0.05"/></geometry><material name="charcoal"/>
+    </visual>
+    <visual name="tool_roll_neck">
+      <origin xyz="0.065 0 0" rpy="0 1.57079632679 0"/>
+      <geometry><cylinder radius="0.066" length="0.06"/></geometry><material name="steel"/>
+    </visual>
+  </link>
+
+  <joint name="tool_roll_to_flange" type="fixed">
+    <parent link="wrist_tool_roll"/><child link="flange"/>
+    <origin xyz="0.10 0 0"/>
+  </joint>
+  <link name="flange">
+    <visual name="mounting_flange">
+      <origin rpy="0 1.57079632679 0"/>
+      <geometry><cylinder radius="0.09" length="0.025"/></geometry><material name="light_steel"/>
+    </visual>
+  </link>
+
+  <!-- The tool and target are separate children of the flange. -->
+  <joint name="flange_to_tool" type="fixed">
+    <parent link="flange"/><child link="tool"/>
+    <origin xyz="0.025 0 0"/>
+  </joint>
+  <link name="tool">
+    <visual name="spindle_housing">
+      <origin xyz="0.115 0 0" rpy="0 1.57079632679 0"/>
+      <geometry><cylinder radius="0.072" length="0.23"/></geometry><material name="dark_grey"/>
+    </visual>
+    <visual name="spindle_cooling_band">
+      <origin xyz="0.065 0 0" rpy="0 1.57079632679 0"/>
+      <geometry><cylinder radius="0.077" length="0.07"/></geometry><material name="target_blue"/>
+    </visual>
+    <visual name="collet">
+      <origin xyz="0.245 0 0" rpy="0 1.57079632679 0"/>
+      <geometry><cylinder radius="0.040" length="0.055"/></geometry><material name="steel"/>
+    </visual>
+    <visual name="cutting_tool">
+      <origin xyz="0.295 0 0" rpy="0 1.57079632679 0"/>
+      <geometry><cylinder radius="0.014" length="0.05"/></geometry><material name="light_steel"/>
+    </visual>
+  </link>
+  <joint name="tool_to_tcp" type="fixed">
+    <parent link="tool"/><child link="tcp"/>
+    <origin xyz="0.32 0 0"/>
+  </joint>
+  <link name="tcp"/>
+
+  <joint name="flange_to_target_mount" type="fixed">
+    <parent link="flange"/><child link="target_mount"/>
+    <origin xyz="-0.08 0 0.34"/>
+  </joint>
+  <link name="target_mount">
+    <visual name="target_attachment">
+      <origin xyz="0 0 -0.29"/>
+      <geometry><box size="0.15 0.15 0.065"/></geometry><material name="dark_grey"/>
+    </visual>
+    <visual name="target_mast">
+      <origin xyz="0 0 -0.195"/>
+      <geometry><box size="0.055 0.065 0.19"/></geometry><material name="light_steel"/>
+    </visual>
+    <visual name="target_yaw_motor_fixed">
+      <origin xyz="0 0 -0.105"/>
+      <geometry><cylinder radius="0.065" length="0.060"/></geometry><material name="charcoal"/>
+    </visual>
+  </link>
+
+  <joint name="target_yaw" type="continuous">
+    <parent link="target_mount"/><child link="target_yoke"/>
+    <origin xyz="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit effort="5" velocity="3.0"/>
+  </joint>
+  <link name="target_yoke">
+    <visual name="yaw_rotating_plate">
+      <origin xyz="0 0 -0.072"/>
+      <geometry><cylinder radius="0.077" length="0.020"/></geometry><material name="target_blue"/>
+    </visual>
+    <visual name="yoke_bottom_bridge">
+      <origin xyz="0 0 -0.060"/>
+      <geometry><box size="0.10 0.22 0.020"/></geometry><material name="target_blue"/>
+    </visual>
+    <visual name="yoke_left_cheek">
+      <origin xyz="0 0.10 -0.013"/>
+      <geometry><box size="0.095 0.022 0.115"/></geometry><material name="target_blue"/>
+    </visual>
+    <visual name="yoke_right_cheek">
+      <origin xyz="0 -0.10 -0.013"/>
+      <geometry><box size="0.095 0.022 0.115"/></geometry><material name="target_blue"/>
+    </visual>
+    <visual name="pitch_motor">
+      <origin xyz="0 -0.126 0" rpy="1.57079632679 0 0"/>
+      <geometry><cylinder radius="0.043" length="0.033"/></geometry><material name="charcoal"/>
+    </visual>
+    <visual name="pitch_bearing">
+      <origin xyz="0 0.116 0" rpy="1.57079632679 0 0"/>
+      <geometry><cylinder radius="0.034" length="0.018"/></geometry><material name="steel"/>
+    </visual>
+  </link>
+
+  <joint name="target_pitch" type="revolute">
+    <parent link="target_yoke"/><child link="target_head"/>
+    <origin xyz="0 0 0"/>
+    <axis xyz="0 -1 0"/>
+    <limit lower="-1.57079632679" upper="1.57079632679" effort="5" velocity="3.0"/>
+  </joint>
+  <link name="target_head">
+    <!-- A compact optical head sits around the ideal optical centre x=0.
+         The front disk protrudes 1 mm to avoid coincident rendered faces.
+         The physical measurement centre remains the link origin. -->
+    <visual name="target_optical_body">
+      <origin xyz="-0.020 0 0" rpy="0 1.57079632679 0"/>
+      <geometry><cylinder radius="0.055" length="0.036"/></geometry><material name="charcoal"/>
+    </visual>
+    <visual name="target_aperture_rim">
+      <origin xyz="-0.006 0 0" rpy="0 1.57079632679 0"/>
+      <geometry><cylinder radius="0.059" length="0.012"/></geometry><material name="target_cyan"/>
+    </visual>
+    <visual name="target_optical_aperture">
+      <origin xyz="0 0 0" rpy="0 1.57079632679 0"/>
+      <geometry><cylinder radius="0.046" length="0.002"/></geometry><material name="optical_glass"/>
+    </visual>
+    <visual name="target_optical_centre">
+      <origin xyz="0 0 0"/>
+      <geometry><sphere radius="0.011"/></geometry><material name="light_steel"/>
+    </visual>
+    <visual name="target_pitch_axle">
+      <origin rpy="1.57079632679 0 0"/>
+      <geometry><cylinder radius="0.013" length="0.18"/></geometry><material name="steel"/>
+    </visual>
+    <visual name="head_status_indicator">
+      <origin xyz="-0.022 0 0.055"/>
+      <geometry><sphere radius="0.009"/></geometry><material name="status_green"/>
+    </visual>
+  </link>
+</robot>
+

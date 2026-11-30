@@ -1,0 +1,7 @@
+viser==1.1.1
+yourdfpy==0.0.60
+numpy>=2.0,<3
+scipy>=1.14,<2
+trimesh>=4.0,<6
+python-fcl==0.7.0.11
+rtree>=1.4,<2

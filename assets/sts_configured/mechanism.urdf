@@ -1,0 +1,48 @@
+<?xml version='1.0' encoding='utf-8'?>
+<robot name="STS-Gimbal-ASM">
+  <!-- Kinematic model only: no inertial or collision data. Limit effort/velocity=0 are unspecified placeholders. -->
+  <link name="cad_world" />
+  <link name="g001">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/g001.stl" scale="1 1 1" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="group_joint_g001" type="fixed">
+    <parent link="cad_world" />
+    <child link="g001" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+  </joint>
+  <link name="g002">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/g002.stl" scale="1 1 1" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="group_joint_g002" type="revolute">
+    <parent link="g001" />
+    <child link="g002" />
+    <origin xyz="-0.01946236746557654 -0.032523998841432075 0.011971352266810162" rpy="0 0 0" />
+    <axis xyz="3.006705533707818e-16 0.97901056143772658 -0.20380952036984781" />
+    <limit effort="0" velocity="0" lower="-3.1415926535897931" upper="3.1415926535897931" />
+  </joint>
+  <link name="g003">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/g003.stl" scale="1 1 1" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="group_joint_g003" type="revolute">
+    <parent link="g002" />
+    <child link="g003" />
+    <origin xyz="-3.8105257477508148e-07 0.043283441877454351 -0.0090109319385741037" rpy="0 0 0" />
+    <axis xyz="1 -2.7755575615628914e-17 5.5511151231257827e-17" />
+    <limit effort="0" velocity="0" lower="-3.1415926535897931" upper="3.1415926535897931" />
+  </joint>
+</robot>

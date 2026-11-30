@@ -1,0 +1,87 @@
+/* Scoped to this application; Viser 1.1.1's semantic dock/Mantine selectors. */
+#skin-menu-marker[data-mode="sidebar"] { display: none; }
+#skin-menu-marker { display: flex; align-items: baseline; gap: 18px; padding: 0 8px; }
+#skin-menu-marker strong { color: #17324a; font-size: 17px; letter-spacing: .6px; white-space: nowrap; }
+#skin-menu-marker span { color: #697c8b; font-size: 12px; line-height: 1.5; }
+#skin-menu-footer { font-size: 12px; color: #526579; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 4px 10px; }
+
+@media (min-width: 900px) {
+  :root:has(#skin-menu-marker[data-mode="ribbon"]) { --skin-ribbon-height: min(390px, 49vh); }
+  [data-floating-window]:has(#skin-menu-marker[data-mode="ribbon"]) {
+    left: 12px !important; top: 10px !important; width: calc(100% - 24px) !important;
+    height: var(--skin-ribbon-height) !important; border: 1px solid #cbd6e0;
+    border-radius: 6px; background: #f3f6f9; box-shadow: 0 3px 14px #24394d1a;
+    transform: none !important;
+  }
+  [data-floating-window]:has(#skin-menu-marker[data-mode="ribbon"]) [data-dock-resize] { display: none; }
+  [data-floating-window]:has(#skin-menu-marker[data-mode="ribbon"]) [data-dock-unmergeable-header] {
+    background: #e7edf3; border-bottom: 1px solid #cbd6e0; pointer-events: none;
+  }
+  [data-floating-window]:has(#skin-menu-marker[data-mode="ribbon"]) [data-dock-unmergeable-header] button { pointer-events: auto; }
+  [data-floating-window]:has(#skin-menu-marker[data-mode="ribbon"]) [data-dock-minimize] { display: none; }
+  /* Inset the 3D canvas, without replacing it or touching camera/scene state. */
+  [data-dock-root]:has(#skin-menu-marker[data-mode="ribbon"]) > div:first-child {
+    top: calc(var(--skin-ribbon-height) + 22px) !important;
+  }
+  div:has(> div > #skin-menu-marker[data-mode="ribbon"]) {
+    display: grid; grid-template-columns: repeat(12,minmax(0,1fr));
+    grid-template-rows: 36px 36px minmax(0,1fr) 26px;
+    gap: 6px 10px; padding: 6px 12px 0 !important;
+    height: calc(var(--skin-ribbon-height) - 52px); box-sizing: border-box;
+  }
+  div:has(> div > #skin-menu-marker[data-mode="ribbon"]) > * {
+    grid-row: 3; grid-column: span __CARD_SPAN__; min-width: 0; min-height: 0;
+    max-width: 100% !important; overflow: auto;
+  }
+  div:has(> div > #skin-menu-marker[data-mode="ribbon"]) > div:has(> #skin-menu-marker) {
+    grid-row: 1; grid-column: 1 / 9; align-self: center; overflow: hidden;
+  }
+  div:has(> div > #skin-menu-marker[data-mode="ribbon"]) > div:has(label[for="__MODE_ID__"]) {
+    grid-row: 1; grid-column: 9 / 13; align-self: center; padding: 0 4px !important;
+  }
+  div:has(> div > #skin-menu-marker[data-mode="ribbon"]) > div:has(label[for="__NAV_ID__"]) {
+    grid-row: 2; grid-column: 1 / -1; padding: 0 !important; overflow: visible;
+    border-bottom: 1px solid #d0dce7;
+  }
+  div:has(> div > #skin-menu-marker[data-mode="ribbon"]) > div:has(label[for="__NAV_ID__"]) > div > div:first-child { display: none; }
+  div:has(> div > #skin-menu-marker[data-mode="ribbon"]) > div:has(label[for="__NAV_ID__"]) button {
+    border: 0; border-radius: 4px 4px 0 0; background: transparent; color: #526579;
+    height: 33px; font-weight: 600; font-size: 13px; border-bottom: 3px solid transparent;
+  }
+  div:has(> div > #skin-menu-marker[data-mode="ribbon"]) > div:has(label[for="__NAV_ID__"]) button:hover { background: #e2edf3; color: #116e80; }
+  div:has(> div > #skin-menu-marker[data-mode="ribbon"]) > div:has(label[for="__NAV_ID__"]) button:nth-child(__ACTIVE_INDEX__) {
+    background: white; color: #087e86; border-bottom-color: #1397a0;
+  }
+  div:has(> div > #skin-menu-marker[data-mode="ribbon"]) > .mantine-Paper-root {
+    margin: 6px 0 0 !important; padding: 0 8px 6px; border-color: #d4dfe8;
+    border-radius: 5px; background: #fff; scrollbar-width: thin;
+  }
+  div:has(> div > #skin-menu-marker[data-mode="ribbon"]) > .mantine-Paper-root > .mantine-Paper-root {
+    position: sticky; top: 0; left: auto; transform: none; padding: 9px 4px 7px;
+    border-bottom: 1px solid #e5ebf0; font-weight: 650; color: #243e53;
+    z-index: 2; pointer-events: none;
+  }
+  div:has(> div > #skin-menu-marker[data-mode="ribbon"]) > .mantine-Paper-root > .mantine-Paper-root svg { display: none; }
+  div:has(> div > #skin-menu-marker[data-mode="ribbon"]) > div:has(> #skin-menu-footer) {
+    grid-row: 4; grid-column: 1 / -1; border-top: 1px solid #dce4eb; overflow: hidden;
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1199px) {
+  /* Vector fields need three usable numeric cells, even in four-column mode. */
+  div:has(> div > #skin-menu-marker[data-mode="ribbon"]) > .mantine-Paper-root
+  .mantine-Flex-root:has(> div > p > label):has(.mantine-NumberInput-root ~ .mantine-NumberInput-root) {
+    flex-direction: column; align-items: stretch !important; gap: 3px;
+  }
+  div:has(> div > #skin-menu-marker[data-mode="ribbon"]) > .mantine-Paper-root
+  .mantine-Flex-root:has(> div > p > label):has(.mantine-NumberInput-root ~ .mantine-NumberInput-root) > div:first-child {
+    width: auto !important;
+  }
+}
+
+@media (max-width: 899px) {
+  [data-floating-window]:has(#skin-menu-marker[data-mode="ribbon"]) {
+    left: 12px !important; top: 10px !important; width: calc(100% - 24px) !important;
+    height: min(480px,70vh) !important;
+  }
+}

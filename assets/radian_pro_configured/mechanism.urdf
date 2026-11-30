@@ -1,0 +1,48 @@
+<?xml version='1.0' encoding='utf-8'?>
+<robot name="Radian Pro">
+  <!-- Kinematic model only: no inertial or collision data. Limit effort/velocity=0 are unspecified placeholders. -->
+  <link name="cad_world" />
+  <link name="g001">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/g001.stl" scale="1 1 1" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="group_joint_g001" type="fixed">
+    <parent link="cad_world" />
+    <child link="g001" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+  </joint>
+  <link name="g002">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/g002.stl" scale="1 1 1" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="group_joint_g002" type="revolute">
+    <parent link="g001" />
+    <child link="g002" />
+    <origin xyz="3.9868572098680196e-15 0.17852400000000004 0.37290885607440438" rpy="0 0 0" />
+    <axis xyz="2.031831551889582e-16 1 8.154340664895831e-17" />
+    <limit effort="0" velocity="0" lower="-3.1415926535897931" upper="3.1415926535897931" />
+  </joint>
+  <link name="g003">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/g003.stl" scale="1 1 1" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="group_joint_g003" type="revolute">
+    <parent link="g002" />
+    <child link="g003" />
+    <origin xyz="-3.9001210360691792e-15 0.070572017245344454 -1.9999256495317752e-06" rpy="0 0 0" />
+    <axis xyz="1 -5.1917985561073504e-16 -9.1144723092258048e-16" />
+    <limit effort="0" velocity="0" lower="-3.1415926535897931" upper="3.1415926535897931" />
+  </joint>
+</robot>

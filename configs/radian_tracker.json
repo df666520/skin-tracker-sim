@@ -1,0 +1,101 @@
+{
+  "urdf": "../assets/radian_pro_configured/mechanism.urdf",
+  "parent_link": "world",
+  "joint_names": [
+    "group_joint_g002",
+    "group_joint_g003"
+  ],
+  "joint_labels": [
+    "link_1（方位）",
+    "link_2（俯仰）"
+  ],
+  "initial_joint_deg": [
+    0.0,
+    0.0
+  ],
+  "mount_xyz_m": [
+    -4.0007333023475254e-15,
+    0.37290785611157967,
+    -0.24909601724534455
+  ],
+  "mount_rpy_deg": [
+    90.0,
+    0.0,
+    0.0
+  ],
+  "auto_aim": true,
+  "optical": {
+    "link": "g003",
+    "center_cad_m": [
+      4.000733302347525e-15,
+      0.2490960172453445,
+      0.3729078561115796
+    ],
+    "frame_cad_rpy_deg": [
+      -90.0,
+      6.361109362927034e-14,
+      -2.5444437451708134e-14
+    ],
+    "receiver_axis": "+Y",
+    "source": {
+      "project": "../assets/radian_pro_configured/project.json",
+      "center_feature_id": "f_bc9b174cc1e1",
+      "center_feature_name": "特征_2",
+      "frame_feature_id": "f_f06d37a1421a",
+      "frame_feature_name": "特征_3",
+      "center_source_method": "两轴最近点中点，在原工程 10 微米交线容差内作为交点",
+      "source_axes_distance_m": 1.999925649531775e-06,
+      "axis_status": "provisional_geometry_inference",
+      "axis_note": "默认 +Y 为用户参考坐标系的 +Y，约等于 CAD -Z；根据模型前端圆片及后方筒段判断，尚未经过出光轴标定，可在界面切换六个有符号轴。",
+      "axis_evidence": {
+        "front_part_id": "p0024",
+        "front_cylinder_candidate_id": "a0052",
+        "front_cylinder_radius_m": 0.018796,
+        "front_cad_z_relative_to_center_range_m": [
+          -0.09744338095670294,
+          -0.09560407102590154
+        ],
+        "front_surface_normal_cad_approx": [
+          0.0,
+          0.008622,
+          -0.999963
+        ],
+        "internal_cylinder_part_id": "p0012",
+        "internal_cad_z_relative_to_center_range_m": [
+          -0.08116997182851383,
+          -0.05632300079351017
+        ],
+        "front_normal_vs_reference_axis_deg_approx": 0.494
+      }
+    }
+  },
+  "metadata": {
+    "source_project": "D:/gpt/mechanism-editor/projects/Radian Pro_edited.json",
+    "source_export": "D:/gpt/mechanism-editor/outputs/mechanism_20261125_091503_877055_092658_092715",
+    "source_robot_name": "RadianPro",
+    "mounting_note": "CAD +Y 通过绕 X 正转 90 度变为世界 +Z。mount_xyz=-R*center_cad，使零位光心位于 tracker_position_m 所指定的平移锚点；该刚体安装用于可视化，保留原 URDF 两轴与微米级偏置，不表示真实安装标定。",
+    "zero_emission_direction_anchor": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "base_support": {
+      "coordinate_frame": "zero_optical_anchor",
+      "base_bottom_part_id": "p0036",
+      "axis_center_xy_m": [
+        0.0,
+        -9.999628247659763e-07
+      ],
+      "base_bottom_z_m": -0.2521440172453446,
+      "bottom_outline_radius_m_approx": 0.060961,
+      "suggested_plate_radius_m": 0.075,
+      "suggested_plate_thickness_m": 0.012,
+      "suggested_plate_center_m": [
+        0.0,
+        -9.999628247659763e-07,
+        -0.2581440172453445
+      ],
+      "note": "支撑盘上表面接触基座最低模型轮廓，仅为示意三脚架放置依据；支架随平移锚点移动，不随仪器两转轴运动。"
+    }
+  }
+}
