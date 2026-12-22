@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import copy
 from dataclasses import dataclass
+from functools import partial
 import math
 
 import numpy as np
@@ -132,15 +133,27 @@ class OpticalReference:
 
     def pose(self, parent_T, angles_rad=None) -> np.ndarray:
         """Return world optical pose; never call update_cfg or change cfg."""
-        parent = _pose(parent_T, "parent_T")
+        return self._pose_from_root(self._world_root(parent_T), angles_rad)
+
+    def _world_root(self, parent_T):
+        return _pose(parent_T, "parent_T") @ self.attachment.mount_transform
+
+    def _pose_from_root(self, world_root, angles_rad):
         if angles_rad is None:
             angles = self.attachment.cfg[self._cfg_indices]
         else:
             angles = _vector(angles_rad, len(self._joint_names), "angles_rad")
-        return (parent @ self.attachment.mount_transform
-                @ self._link_fk(angles) @ self._local_optical)
+        return world_root @ self._link_fk(angles) @ self._local_optical
 
     def direction(self, parent_T, angles_rad=None) -> np.ndarray:
         """Return the chosen receiver axis as a world-space unit vector."""
         direction = self.pose(parent_T, angles_rad)[:3, :3] @ self.axis_vector
         return direction / np.linalg.norm(direction)
+
+
+def _bind_pose(optics, parent_T):
+    """Hold one validated mount fixed for one solve, respecting custom FK."""
+    pose = optics.pose
+    if getattr(pose, "__func__", None) is OpticalReference.pose:
+        return partial(optics._pose_from_root, optics._world_root(parent_T))
+    return partial(pose, parent_T)

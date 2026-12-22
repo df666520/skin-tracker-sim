@@ -12,12 +12,14 @@ import numpy as np
 from .appearance import validate_appearance
 from .workpiece import validate_setup
 from .robot_errors import validate_robot_errors
+from .stations import validate_stations
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG = ROOT / "configs" / "default.json"
 STS_CONFIG = ROOT / "configs" / "sts_scene.json"
 KR300_CONFIG = ROOT / "configs" / "kr300_scene.json"
 MESH_SLOTS = ("rail_fixed", "carriage", "tracker_body", "tracker_head", "workpiece")
+WORKPIECE_CLEARANCE_KEY = "transfer_workpiece_clearance_mm"
 
 
 def vector(value, size, name):
@@ -38,15 +40,16 @@ def load_config(path: str | Path) -> dict:
     vector(data["initial_arm_deg"], 6, "initial_arm_deg")
     if "robot_base_rpy_deg" in data:
         vector(data["robot_base_rpy_deg"], 3, "robot_base_rpy_deg")
+    if "rail_installation" in data:
+        from .rail_setup import validate_installation
+        data["rail_installation"] = validate_installation(data["rail_installation"])
+    if "rail_appearance" in data:
+        data["rail_appearance"] = validate_appearance(data["rail_appearance"])
     vector(data["tracker_position_m"], 3, "tracker_position_m")
     lo, hi = vector(data["rail_limits_m"], 2, "rail_limits_m")
     if lo >= hi:
         raise ValueError("导轨下限必须小于上限")
-    stations = np.asarray(data["stations_m"], dtype=float)
-    if stations.ndim != 1 or len(stations) < 2 or not np.all(np.isfinite(stations)):
-        raise ValueError("至少需要两个有效站位")
-    if np.any(stations < lo) or np.any(stations > hi) or np.any(np.diff(stations) <= 0):
-        raise ValueError("站位必须递增且位于导轨范围内")
+    data["stations_m"], data["station_names"] = validate_stations(data)
     if not lo <= data["initial_rail_m"] <= hi:
         raise ValueError("初始导轨位置超限")
     pl, pu = vector(data["target_pitch_limits_deg"], 2, "target_pitch_limits_deg")
@@ -59,10 +62,15 @@ def load_config(path: str | Path) -> dict:
         raise ValueError("auto_aim 必须为 true 或 false")
     if not isinstance(data.get("tool_visible", True), bool):
         raise ValueError("tool_visible 必须为 true 或 false")
-    if not isinstance(data.get("show_tracking_annotations", True), bool):
-        raise ValueError("show_tracking_annotations 必须为 true 或 false")
+    # Older scenes have no measurement display preferences.
+    for key in ("show_laser_tracker", "show_sts", "show_laser_beam", "show_tracking_annotations"):
+        if not isinstance(data.setdefault(key, False), bool):
+            raise ValueError(f"{key} 必须为 true 或 false")
     if "robot_parameter_errors" in data:
         data["robot_parameter_errors"]=validate_robot_errors(data["robot_parameter_errors"])
+    if WORKPIECE_CLEARANCE_KEY in data:
+        from .multistation_geometry import validate_workpiece_clearance_mm
+        data[WORKPIECE_CLEARANCE_KEY] = validate_workpiece_clearance_mm(data[WORKPIECE_CLEARANCE_KEY])
     if "closed_loop" in data:
         from .closed_loop import validate_settings
         data["closed_loop"]=validate_settings(data["closed_loop"])
@@ -71,6 +79,9 @@ def load_config(path: str | Path) -> dict:
         data["system_calibration"]=validate_calibration(data["system_calibration"])
         root = data["system_calibration"]["source_root"]
         data["system_calibration"]["source_root"] = str((source.parent / root).resolve())
+    if "multistation_planning" in data:
+        from .multistation_engine import validate_settings as validate_multistation
+        data["multistation_planning"] = validate_multistation(data["multistation_planning"], for_execution=False)
     for slot, spec in data.get("meshes", {}).items():
         if slot not in MESH_SLOTS:
             raise ValueError(f"未知模型插槽: {slot}")

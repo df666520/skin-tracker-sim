@@ -55,6 +55,16 @@ div:has(> div > #skin-menu-marker[data-mode="compact"]) .mantine-Button-root:hov
 div:has(> div > #skin-menu-marker[data-mode="compact"]) .mantine-Button-root:disabled {
   color: #a1acb6; background: #f5f6f8; border-color: #e3e7eb;
 }
+.skin-station-prompt {
+  margin: 5px 9px; padding: 7px 9px; border-left: 3px solid #b33c33;
+  background: #fff6f5; color: #72332b; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere;
+}
+div:has(> div > #skin-menu-marker[data-mode="compact"]) button[id="__STATION_CONFIRM_ID__"]:enabled {
+  background: #ac342b; border-color: #ac342b; color: white;
+}
+div:has(> div > #skin-menu-marker[data-mode="compact"]) button[id="__STATION_CONFIRM_ID__"]:enabled:hover {
+  background: #8d271f;
+}
 div:has(> div > #skin-menu-marker[data-mode="compact"]) div:has(> div > div > p > label[for="__INSPECTOR_NAV_ID__"]) {
   position: sticky; top: 37px; z-index: 3; padding: 6px 0 !important; background: #fff;
 }
@@ -72,6 +82,82 @@ div:has(> div > #skin-menu-marker[data-mode="compact"]) div:has(> div > div > p 
 .skin-readout dl { display: grid; grid-template-columns: minmax(65px,1fr) minmax(0,1.5fr); gap: 7px 10px; margin: 0; font-size: 12px; }
 .skin-readout dt { color: #81909f; }
 .skin-readout dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.skin-readout dl:has(dt[title]) { grid-template-columns: max-content minmax(0,1fr); }
+.skin-readout dt[title] { cursor: help; }
+.skin-readout dt[title] + dd { color: #244660; font-weight: 600; }
+/* Keep both preferences in the header without taking space from the 3D view. */
+div:has(> div > #skin-menu-marker:is([data-mode="compact"],[data-mode="workbench"]))
+  > div:has(label[for="__LANGUAGE_ID__"]) {
+  position: absolute; top: 5px; right: 16px; width: 194px; pointer-events: auto;
+}
+div:has(> div > #skin-menu-marker[data-mode="workbench"]) > div:has(label[for="__LANGUAGE_ID__"]) { top: 8px; }
+div:has(> div > #skin-menu-marker:is([data-mode="compact"],[data-mode="workbench"]))
+  > div:has(label[for="__MODE_ID__"]) { right: 232px; width: 230px; }
+div:has(> div > #skin-menu-marker:is([data-mode="compact"],[data-mode="workbench"]))
+  > div:has(label:is([for="__LANGUAGE_ID__"],[for="__MODE_ID__"])) .mantine-Flex-root > div:first-child {
+  width: 72px !important;
+}
+:root:has(#skin-menu-marker[lang="en"][data-mode="compact"]) {
+  --skin-left-width: clamp(300px, 23vw, 342px);
+  --skin-right-width: clamp(272px, 21vw, 308px);
+}
+div:has(> div > #skin-menu-marker[lang="en"][data-mode="compact"]) #skin-inspector-content {
+  font-variant-numeric: tabular-nums;
+}
+div:has(> div > #skin-menu-marker[lang="en"][data-mode="compact"]) div:has(> div > div > p > label[for="__INSPECTOR_NAV_ID__"]) button {
+  font-size: 11px; padding-inline: 2px; flex: 1 1 auto !important;
+}
+:root:has(#skin-menu-marker[lang="en"]) .mantine-Select-dropdown:has([role="option"][value="轨迹"]) { min-width: 245px !important; }
+/* Planner controls retain their native visibility, values and event handlers. */
+div:has(> div > #skin-menu-marker[data-mode="compact"]) > .mantine-Paper-root:has(#skin-operations-zone):has(button[id="__PLAN_DETAILS_ID__"]) label {
+  font-size: 12px; color: #486278;
+}
+div:has(> div > #skin-menu-marker[data-mode="compact"]) button[id="__PLAN_DETAILS_ID__"] {
+  border: 0; background: none; font-size: 12px; min-height: 24px; padding: 0 4px;
+  text-decoration: underline; text-underline-offset: 3px; color: #276997;
+}
+div:has(> div > #skin-menu-marker[data-mode="compact"]) div:has(> button[id="__PLAN_DETAILS_ID__"]) {
+  position: absolute; top: 6px; right: 1px; width: 90px; z-index: 4; padding: 0;
+}
+div:has(> div > #skin-menu-marker[data-mode="compact"]) .mantine-Paper-root:has(#skin-operations-zone):has(.skin-plan-summary) button[id="__PLAN_START_ID__"]:enabled {
+  background: #205a83; color: white; border-color: #205a83; height: 32px;
+}
+div:has(> div > #skin-menu-marker[data-mode="compact"]) .mantine-Paper-root:has(#skin-operations-zone):has(.skin-plan-summary) button[id="__PLAN_START_ID__"]:enabled:hover {
+  background: #13466a;
+}
+.skin-plan-summary {
+  display: grid; grid-template-columns: repeat(3, minmax(0,1fr));
+  padding: 10px 0; margin: 5px 9px 10px; border: 1px solid #d9e3ec;
+  border-radius: 4px; background: #f5f9fc;
+}
+.skin-plan-summary > div { display: grid; text-align: center; gap: 3px; }
+.skin-plan-summary > div + div { border-left: 1px solid #d9e3ec; }
+.skin-plan-summary span { color: #546c82; font-size: 11px; line-height: 1.4; }
+.skin-plan-summary strong { color: #174668; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.skin-threshold { font-size: 12px; line-height: 1.45; margin: 6px 0; color: #234861; overflow-x: auto; }
+.skin-threshold table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.skin-threshold :is(th,td) { padding: 4px 3px; text-align: right; border-bottom: 1px solid #dae5ed; }
+.skin-threshold th { background: #eef5fa; }
+.skin-threshold :is(th,td):first-child { text-align: left; }
+.skin-threshold p { margin: 5px 2px 9px; color: #506a7c; }
+@media (min-width: 900px) {
+  div:has(> div > #skin-menu-marker[data-mode="ribbon"]) > div:has(> #skin-menu-marker) { grid-column: 1 / 7; }
+  div:has(> div > #skin-menu-marker[data-mode="ribbon"]) > div:has(label[for="__MODE_ID__"]) { grid-column: 7 / 10; }
+  div:has(> div > #skin-menu-marker[data-mode="ribbon"]) > div:has(label[for="__LANGUAGE_ID__"]) {
+    grid-row: 1; grid-column: 10 / 13; align-self: center; padding: 0 4px !important;
+  }
+}
+@media (max-width: 810px) {
+  div:has(> div > #skin-menu-marker:is([data-mode="compact"],[data-mode="workbench"]))
+    > div:has(label:is([for="__LANGUAGE_ID__"],[for="__MODE_ID__"])) .mantine-Flex-root > div:first-child { display:none; }
+  div:has(> div > #skin-menu-marker:is([data-mode="compact"],[data-mode="workbench"]))
+    > div:has(label[for="__LANGUAGE_ID__"]) { width: 104px; right: 8px; }
+  div:has(> div > #skin-menu-marker:is([data-mode="compact"],[data-mode="workbench"]))
+    > div:has(label[for="__MODE_ID__"]) { width: 140px; right: 114px; }
+  #skin-menu-marker:is([data-mode="compact"],[data-mode="workbench"]) strong {
+    max-width: calc(100vw - 284px); overflow: hidden; text-overflow: ellipsis;
+  }
+}
 @media (max-width: 899px) {
   :root:has(#skin-menu-marker[data-mode="compact"]) { --skin-left-width: calc(50vw - 12px); --skin-right-width: calc(50vw - 12px); }
   [data-dock-root]:has(#skin-menu-marker[data-mode="compact"]) > div:first-child { top: 84px !important; }

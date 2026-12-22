@@ -14,6 +14,7 @@ from skin_tracker.scene import WorkcellScene
 @pytest.mark.parametrize("path", [DEFAULT_CONFIG, STS_CONFIG])
 def test_annotations_stay_hidden_during_motion_and_can_be_restored(path):
     config=load_config(path)
+    config.update(show_sts=True,show_laser_tracker=True)
     model=WorkcellModel(config)
     scene=WorkcellScene.__new__(WorkcellScene)
     scene.config,scene.model=config,model

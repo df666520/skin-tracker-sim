@@ -231,6 +231,10 @@ class AttachedMechanism:
         world_root = _pose(parent_T, "parent_T") @ self._mount_transform
         if link is None:
             return world_root
+        return self._world_from_root(world_root, link)
+
+    def _world_from_root(self, world_root, link):
+        """Evaluate one link against a validated root from the same sample."""
         if link not in self.urdf.link_map:
             raise ValueError(f"附加机构中不存在连杆：{link}")
         return world_root @ self.urdf.get_transform(link, self.urdf.base_link)

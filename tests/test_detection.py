@@ -24,7 +24,7 @@ def controller():
     scene=NS(add_line_segments=lambda *a,**k:NS(visible=False),
              add_icosphere=lambda *a,**k:NS(visible=False),add_label=lambda *a,**k:NS(visible=False))
     sim=NS(config={},server=NS(gui=Gui(),scene=scene),watch=lambda h,e:h,
-           scene=NS(beam=NS(colors=None)),events=SimpleQueue())
+           scene=NS(beam=NS(colors=None,visible=False)),events=SimpleQueue())
     return DetectionController(sim)
 
 
@@ -95,6 +95,37 @@ def test_zero_length_beam_reports_error_not_clear_line():
     assert action=="detect:error" and value["token"] is token
 
 
+@pytest.mark.parametrize("phase, allow_tip", [("lead_in", True), ("lead_out", True), ("transfer", False)])
+def test_replay_tangent_leads_apply_the_planned_tip_contact_rule(phase, allow_tip):
+    events = SimpleQueue()
+    checker = Mock()
+    contact = Mock()
+    checker.check.return_value.colliding = True
+    _worker(events, object(), [], [], checker, {"collision": True, "occlusion": False},
+            np.zeros(3), np.ones(3), True, 0., sample_phase=phase, cutting_contact=contact)
+    assert events.get_nowait()[0] == "detect:result"
+    assert contact.filter.called == allow_tip
+
+
+def test_replay_uses_current_playback_collision_and_ignores_old_reports():
+    c=controller()
+    c.settings["pause_on_collision"]=True
+    playback=NS(active=True,paused=False,motion_token=object(),pause=Mock(),status="多站位仿真已暂停")
+    c.sim.multistation=NS(playback=playback)
+    c.sim.feedback=NS(content="")
+    objects=[CollisionObject(x,x,trimesh.creation.box(),category=k)
+             for x,k in (("arm","robot"),("fixture","environment"))]
+    report=CollisionReport([CollisionContact("arm","fixture","arm","fixture","surface",0.)],"FCL",.001,1,1,[])
+    value=dict(token=c._token,checker=None,report=report,obstruction=Occlusion(False),
+               objects=objects,aligned=True,sampled=0.)
+    c.dispatch("detect:result",value)
+    assert c.result is None
+    playback.pause.assert_not_called()
+    c.dispatch("detect:result",{**value,"playback_token":playback.motion_token})
+    playback.pause.assert_called_once()
+    assert "fixture" in playback.pause.call_args.args[0]
+
+
 def test_optical_window_identity_alone_does_not_ignore_other_geometry(monkeypatch):
     import hashlib
     mesh=trimesh.creation.box()
@@ -106,3 +137,24 @@ def test_optical_window_identity_alone_does_not_ignore_other_geometry(monkeypatc
     obstacles,windows=optical_obstacles([obj],True)
     assert not obstacles and windows==[obj.id]
     assert optical_obstacles([obj],False)==([obj],[])
+
+
+def test_transfer_replay_stops_only_for_current_blocked_beam():
+    c = controller()
+    transfer = NS(playing=True, motion_token=object(), stop_playback=Mock())
+    c.sim.transfer_planning = transfer
+    c.sim.feedback = NS(content="")
+    value = dict(token=c._token, checker=None, report=None, objects=[], aligned=True,
+                 obstruction=Occlusion(True, "fixture", "夹具", np.zeros(3), .1), sampled=0.)
+    c.dispatch("detect:result", value)
+    transfer.stop_playback.assert_not_called()
+    c.dispatch("detect:result", {**value, "playback_token":transfer.motion_token})
+    transfer.stop_playback.assert_called_once()
+    assert "夹具" in c.sim.feedback.content
+    assert not c.hit.visible and not c.hit_label.visible
+    c.sim.scene.beam.visible=True
+    c.update_visuals()
+    assert c.hit.visible and c.hit_label.visible
+    c.sim.scene.beam.visible=False
+    c.update_visuals()
+    assert not c.hit.visible and not c.hit_label.visible

@@ -5,15 +5,32 @@ import html
 import time
 from pathlib import Path
 
+import numpy as np
+
+from .multistation_posture import cutting_posture
+from .trajectory import RobotKinematics
+
 
 NATIVE_VIEW_COMMANDS={"场景物体显示":"scene","光照与渲染":"render"}
+TRANSFER_PAGE = "无碰撞无断光路径规划"
+MDG_PAGE = "MDG 求解"
+PAPER_MDG_PAGE = "论文 MDG 求解"
+MDP_PAGE = "MDP 测试"
+
+
+def workcell_status(sim):
+    """Keep the full alignment readout available on the measurement pages."""
+    config=getattr(sim,"config",{})
+    if any(config.get(key,False) for key in ("show_laser_tracker","show_sts","show_laser_beam")):
+        return sim.status.content
+    return f"{sim.phase} · 导轨 **{sim.rail:.3f} m**"
 
 
 MENUS = {
     "文件": ("场景文件",),
-    "模型": ("工件与平台", "模型缩放", "模型配色", "导入外部模型"),
+    "模型": ("工件与平台", "导轨安装", "模型缩放", "模型配色", "导入外部模型"),
     "机器人": ("关节控制", "基座安装", "站位与演示", "TCP 设置", "TCP 拖动"),
-    "轨迹": ("轨迹管理", "边界与轨迹", "轨迹执行"),
+    "轨迹": ("轨迹管理", "边界与轨迹", "多站位加工规划", PAPER_MDG_PAGE, MDG_PAGE, MDP_PAGE, TRANSFER_PAGE, "轨迹执行"),
     "测量": ("STS 控制", "STS 安装", "激光跟踪仪"),
     "控制": ("在线闭环", "全方法测试", "参数偏差"),
     "标定": ("系统参数标定", "测量与手眼误差", "机器人参数偏差"),
@@ -23,6 +40,7 @@ MENUS = {
 PAGES = {
     "场景文件": ("场景保存与读取",),
     "工件与平台": ("蒙皮、夹具与平台",),
+    "导轨安装": ("导轨安装",),
     "模型配色": ("模型配色",),
     "模型缩放": ("模型缩放",),
     "导入外部模型": ("外部模型",),
@@ -33,6 +51,11 @@ PAGES = {
     "TCP 拖动": ("拖动 TCP 跟随",),
     "边界与轨迹": ("蒙皮边界与轨迹",),
     "轨迹管理": ("轨迹管理",),
+    "多站位加工规划": ("多站位加工规划",),
+    MDG_PAGE: ("多站位加工规划",),
+    PAPER_MDG_PAGE: ("多站位加工规划",),
+    MDP_PAGE: (MDP_PAGE,),
+    TRANSFER_PAGE: (TRANSFER_PAGE,),
     "轨迹执行": ("轨迹执行",),
     "STS 控制": ("STS 主动靶标", "主动靶标与跟踪仪"),
     "STS 安装": ("STS 末端安装",),
@@ -59,8 +82,37 @@ def card(title, text):
 
 
 def properties(title, rows):
-    items="".join(f'<dt>{html.escape(str(k))}</dt><dd>{html.escape(str(v))}</dd>' for k,v in rows)
+    def row(label, value, hint=None):
+        title_attr = f' title="{html.escape(hint)}"' if hint else ""
+        return f'<dt{title_attr}>{html.escape(str(label))}</dt><dd>{html.escape(str(value))}</dd>'
+    items = "".join(row(*fields) for fields in rows)
     return f'<section class="skin-readout"><h3>{html.escape(title)}</h3><dl>{items}</dl></section>'
+
+
+def _posture_rows(sim):
+    """Evaluate the displayed pose, independently of any selected plan or its thresholds."""
+    stiffness = ratio = "—"
+    planner = getattr(sim, "multistation", None)
+    if sim.model.tcp_spec is not None and planner is not None:
+        try:
+            # Take a fresh snapshot at the inspector's 5 Hz refresh rate. TCP,
+            # mounting and applied model errors can change even at fixed joints.
+            kin = RobotKinematics(sim.model, nominal=False)
+            joints = np.asarray(sim.arm, dtype=float)
+            joint_stiffness = np.array([field.value for field in planner.stiffness], dtype=float)
+            if (joint_stiffness.shape == (6,) and np.isfinite(joint_stiffness).all()
+                    and np.all(joint_stiffness > 0.)):
+                posture = cutting_posture(joints, np.rad2deg(kin.lower_rad), np.rad2deg(kin.upper_rad),
+                                          kin.jacobian(sim.rail, joints), joint_stiffness)
+                stiffness = f"{posture.stiffness_n_mm:.2f} N/mm" if np.isfinite(posture.stiffness_n_mm) else "∞"
+                ratio = f"{posture.position_isotropy:.4f}"
+        except (ValueError, TypeError, np.linalg.LinAlgError):
+            # Never retain the preceding pose's values if the new pose cannot be evaluated.
+            pass
+    return [
+        ("最弱方向平移刚度", stiffness, "按当前 TCP 和六轴关节刚度估算，导轨固定。"),
+        ("平移雅可比奇异值比", ratio, "当前 TCP 平移雅可比矩阵的最小奇异值与最大奇异值之比。"),
+    ]
 
 
 class CompactUI:
@@ -146,9 +198,10 @@ class CompactUI:
             execution_status="待规划"
         chunks=[]
         if tab=="状态":
-            chunks.append(card("工作站",sim.status.content))
+            chunks.append(card("工作站",workcell_status(sim)))
             chunks.append(properties("机器人",[("导轨",f"{sim.rail*1000:.1f} mm"),
-                *((f"A{i+1}",f"{q:.3f}°") for i,q in enumerate(sim.arm))]))
+                *((f"A{i+1}",f"{q:.3f}°") for i,q in enumerate(sim.arm)),
+                *_posture_rows(sim)]))
             chunks.append(card("轨迹执行",execution_status))
             manager=getattr(sim,"path_manager",None)
             if manager is not None and manager.stage!="idle":
@@ -158,7 +211,8 @@ class CompactUI:
                 chunks.append(card("在线闭环",loop.status_ui.content))
             if chosen=="TCP 拖动" or sim.tcp_drag.enabled:chunks.append(card("TCP 随动",sim.tcp_drag.status_ui.content))
             chunks.append(card("碰撞",first(sim.detection.collision_status.content)))
-            chunks.append(card("光路",first(sim.detection.optical_status.content)))
+            if getattr(sim,"config",{}).get("show_laser_beam",False):
+                chunks.append(card("光路",first(sim.detection.optical_status.content)))
         elif tab=="属性":
             tcp=sim.model.tcp_spec
             if tcp:
@@ -173,7 +227,25 @@ class CompactUI:
                 chunks.insert(0,properties("当前配色对象",[("模型",sim.color_model.value),("范围",sim.color_scope.value),
                     ("部位",sim.color_part.value),("颜色 RGB",str(tuple(sim.color_rgb.value)))]))
             chunks.append(card("测量系统",sim.status.content))
+        elif tab == "轨迹" and chosen == TRANSFER_PAGE:
+            transfer = sim.transfer_planning
+            chunks.append(card(TRANSFER_PAGE, transfer.status.content))
+            chunks.append(card("滑台与光学跟踪", sim.status.content))
+            if transfer.result is not None:
+                states = transfer.result.states
+                chunks.append(properties("已验证路径", [
+                    ("滑台起点", f"{states[0, 0]*1000:.1f} mm"),
+                    ("滑台终点", f"{states[-1, 0]*1000:.1f} mm"),
+                    ("校验样点", str(len(states))),
+                    ("搜索迭代", str(transfer.result.iterations))]))
         elif tab=="轨迹":
+            planner=getattr(sim,"multistation",None)
+            if planner is not None and chosen=="多站位加工规划":
+                chunks.append(card("多站位规划",planner.status.content))
+                if planner.playback.active or (planner.result and planner.result["success"]):
+                    chunks.append(card("多站位仿真",planner.play_status.content))
+                if planner.result_table.visible:
+                    chunks.append(planner.result_table.content)
             manager=getattr(sim,"path_manager",None)
             if manager is not None:
                 chunks.append(card("选中轨迹点",manager.details.content))

@@ -20,6 +20,6 @@ if ($LASTEXITCODE -ne 0) {
     & $venvPython -m pip install -r requirements.txt
     if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed.' }
 }
-Write-Host "Open http://127.0.0.1:$Port in your browser. Ctrl+C stops the server."
+Write-Host "Open the HTTP address printed by Viser below. Ctrl+C stops the server."
 if ($Config) { & $venvPython -m skin_tracker --config $Config --port $Port }
 else { & $venvPython -m skin_tracker --port $Port }

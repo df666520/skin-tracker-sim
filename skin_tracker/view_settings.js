@@ -5,7 +5,9 @@
   const header = panel?.querySelector('[data-dock-unmergeable-header]');
   const toggle = header?.querySelector('button:has(.tabler-icon-adjustments), button:has(.tabler-icon-arrow-back)');
   if (!toggle) {
-    window.alert('未找到显示设置入口，请切回右侧树状菜单打开设置。');
+    window.alert(document.querySelector('#skin-menu-marker[lang="en"]')
+      ? 'Display settings are unavailable here. Open Settings from the sidebar.'
+      : '未找到显示设置入口，请切回右侧树状菜单打开设置。');
     return;
   }
   if (!header.querySelector('.tabler-icon-arrow-back')) toggle.click();

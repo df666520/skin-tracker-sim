@@ -144,7 +144,7 @@ class ExecutionController:
         config = self.sim.config
         data = {"path": path, "world": world, "mesh": target.get("mesh_path"),
                 "tcp": self.sim.model.tcp_spec, "mode": self.mode,
-                "robot": {k: config.get(k) for k in ("robot_urdf", "arm_joints", "rail_joint", "rail_limits_m", "robot_base_rpy_deg")}}
+                "robot": {k: config.get(k) for k in ("robot_urdf", "arm_joints", "rail_joint", "rail_limits_m", "robot_base_rpy_deg", "rail_installation")}}
         return hashlib.sha256(json.dumps(data, ensure_ascii=False, sort_keys=True,
             separators=(",", ":"), default=_json_default).encode("utf-8")).hexdigest()
 

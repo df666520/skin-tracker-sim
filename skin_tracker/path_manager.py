@@ -15,6 +15,7 @@ from scipy.spatial.transform import Rotation
 from .execution import _json_default
 from .kinematics import matrix_to_wxyz
 from .menu_layout import menu_folder, menu_help
+from .path_orientation_ui import PathOrientationEditor
 from .path_pose import path_poses
 from .trajectory import RobotKinematics, _orientation_error
 
@@ -83,6 +84,7 @@ class PathManager:
                     sim.events.put(("paths:"+message["op"],message))
                 except (ValueError,TypeError):
                     return
+            self.orientation = PathOrientationEditor(self)
             self.tree = gui.add_html("")
             self.point_ui = gui.add_number("管理点号",1,min=1,max=200000,step=1)
             sim.button("查看指定轨迹点","paths:locate")
@@ -129,7 +131,7 @@ class PathManager:
         target, mode = point_target(path,index,self.world(path))
         data = {"target":target,"mode":mode,"model":id(self.sim.model),"tcp":self.sim.model.tcp_spec,
                 "robot":{k:self.sim.config.get(k) for k in ("robot_urdf","arm_joints","rail_joint",
-                    "rail_limits_m","robot_base_rpy_deg","robot_parameter_errors")}}
+                    "rail_limits_m","robot_base_rpy_deg","robot_parameter_errors","rail_installation")}}
         return hashlib.sha256(json.dumps(data,sort_keys=True,default=_json_default).encode()).hexdigest()
 
     def _report(self, text, *, feedback=False):
@@ -145,6 +147,23 @@ class PathManager:
 
     def close(self):
         self.stop()
+
+    def replace_orientation(self, edited, *, restored):
+        """Publish a full-path edit and discard plans tied to the previous tool frames."""
+        if self.selected is None or self.selected[0] != edited["id"]:
+            raise ValueError("轨迹已变化，请重新设置姿态。")
+        self.sim.geometry.replace_path(edited)
+        self.stop()
+        self._snapshot = self._last_command = None
+        self.sim.execution.invalidate("轨迹姿态已更改，请重新规划。")
+        self.select(*self.selected)
+        for name in ("multistation", "mdp_tests"):
+            panel = getattr(self.sim, name, None)
+            if panel is not None:
+                panel.on_path_edited(edited["id"])
+        message = "已恢复整条轨迹的原始姿态" if restored else "已更新整条轨迹的姿态"
+        self._report(message + "，刀位坐标未改变。")
+        self.sim.persist_settings(message)
 
     def delete_selected(self):
         if self.selected is None:
@@ -166,6 +185,14 @@ class PathManager:
         self.sim.persist_settings(message)
 
     def before_action(self, action):
+        if self.orientation.previewing and action in {
+                "menu:mode", "menu:command", "menu:section", "menu:left_page", "menu:open_transfer",
+                "geo:path_select", "geo:path_preview", "geo:path_redefine", "geo:path_remove",
+                "multi:start", "multi:path", "multi:ik", "multi:diagnose", "multi:play", "multi:full_play",
+                "mdptest:start",
+                "exec:plan", "exec:play", "workpiece_layout", "scale:apply", "scale:reset"}:
+            self.orientation.reset(self.orientation.path)
+            self.update()
         if not self.active:return
         allowed = (action.startswith(("menu:","paths:","color_")) or action in {
             "save","overview","closeup","tracker_closeup","robot_closeup","tool_closeup","workpiece_closeup",
@@ -175,12 +202,19 @@ class PathManager:
             "scale:target","cal:result","cal:error"})
         if not allowed:self.stop("其他操作改变了定位条件，已停止点位定位。")
 
-    def select(self, identifier, index):
+    def select(self, identifier, index, *, reveal=False):
         path = self.path(identifier)
         point_target(path,index,self.world(path))  # Validate before changing selection.
         if self.active and self.selected!=(identifier,index):
             self.stop("已选择另一点位，停止当前定位。")
+        elif self.selected != (identifier, index):
+            self.stage = "idle"
+            self._report("展开轨迹，单击预览点位，双击定位机器人。")
         self.selected = (identifier,index)
+        if reveal:
+            self.expanded = {identifier}
+            self.pages[identifier] = index // PAGE_SIZE
+            self._signature = None
         self.marker.color = (20,150,240)
         self.point_ui.value = index+1
         geometry = self.sim.geometry
@@ -197,16 +231,30 @@ class PathManager:
 
     def _show_point(self):
         if self.selected is None:
+            if self.orientation.path is not None:
+                self.orientation.reset(None)
             self.marker.visible = self.frame.visible = self.label.visible = False
             self.details.content = "尚未选择轨迹点。"
             return
         path = self.path(self.selected[0]);index = self.selected[1]
-        target,mode = point_target(path,index,self.world(path))
+        world = self.world(path)
+        target,mode = point_target(path,index,world)
+        preview = self.orientation.preview(path, index, world, bool(self.sim.skin_ui.value))
+        if preview is not None:
+            target[:3,:3] = preview
+            mode = "pose"
         xyz = target[:3,3]*1000
         self.marker.position = self.frame.position = target[:3,3]
         self.frame.wxyz = matrix_to_wxyz(target[:3,:3])
-        self.label.position = target[:3,3]+[0,0,.025]
-        self.label.text = f"{path['name']} · P{index+1:04d}"
+        self.frame.axes_length = .135 if preview is not None else .065
+        self.frame.axes_radius = .0035 if preview is not None else .0015
+        self.label.position = target[:3,3]+[0,0,.17 if preview is not None else .025]
+        name = path["name"]
+        english = getattr(self.sim, "config", {}).get("menu_layout", {}).get("language") == "en"
+        if name == "蒙皮边界" and english:
+            name = "Skin boundary"
+        suffix = (" · Preview" if english else " · 预览") if preview is not None else ""
+        self.label.text = f"{name} · P{index+1:04d}{suffix}"
         self.marker.visible = self.label.visible = bool(self.sim.skin_ui.value)
         self.frame.visible = mode!="position" and bool(self.sim.skin_ui.value)
         text = f"**{path['name']} · P{index+1:04d}** · {DEFINITIONS[mode]}\n\n世界 XYZ / mm："+", ".join(f"{v:.3f}" for v in xyz)
@@ -217,9 +265,11 @@ class PathManager:
                 warnings.simplefilter("ignore",UserWarning)
                 angles = Rotation.from_matrix(target[:3,:3]).as_euler("xyz",degrees=True)
             text += "\n\n世界等效 Rx / Ry / Rz · °："+", ".join(f"{v:.3f}" for v in angles)
-        self.details.content = text
+        self.details.content = ("预览中，尚未应用\n\n" if preview is not None else "") + text
 
     def begin(self, identifier, index):
+        if self.orientation.previewing and self.selected and self.selected[0] == identifier:
+            raise ValueError("请先应用姿态或取消预览，再进行点位定位。")
         path = self.path(identifier)
         kin = RobotKinematics(self.sim.model,nominal=False)
         seed = np.asarray(self.sim.arm,dtype=float).copy();rail = float(self.sim.rail)
@@ -313,6 +363,8 @@ class PathManager:
                 if op=="result":self._accept(value)
                 else:self.stop("点位求解失败："+value["message"])
             elif op=="stop":self.stop()
+            elif op.startswith("orientation_"):
+                self.orientation.dispatch(op)
             elif op=="delete":self.delete_selected()
             elif op=="speed":
                 speed = float(value)
@@ -346,6 +398,9 @@ class PathManager:
                 else:self.begin(value.get("path"),value.get("index"))
             self.update()
         except Exception as exc:
+            if op.startswith("orientation_"):
+                self.orientation.reset(self.path(self.selected[0]) if self.selected else None)
+                self.update()
             if op in {"goto","move","result","error"}:self.stop()
             self._report("点位操作未完成："+str(exc),feedback=True)
 
@@ -360,12 +415,12 @@ class PathManager:
         if signature!=self._signature:
             self._signature=signature
             self._draw_tree(paths)
-        self.move_button.disabled = self.selected is None
         self.delete_button.disabled = self.selected is None
         if self.selected is not None:
             path = self.path(self.selected[0])
             self.delete_button.hint = f"删除整条轨迹：{path['name']}（{len(path['points_m'])} 个点位）"
         self._show_point()
+        self.move_button.disabled = self.selected is None or self.orientation.previewing
 
     def _draw_tree(self, paths):
         escape = lambda s:html.escape(str(s),quote=True)
@@ -379,7 +434,7 @@ class PathManager:
             mode=path.get("definition","position")
             attrs=f'data-path-id="{escape(identifier)}"'
             chunks.append(f'<section class="path-tree-group"><button type="button" class="path-tree-title" data-path-action="toggle" {attrs} aria-expanded="{str(opened).lower()}">'
-                f'<span>{"▾" if opened else "▸"} {escape(path["name"])}</span><small>{count} 点 · {DEFINITIONS[mode]}</small></button>')
+                f'<span>{"▾" if opened else "▸"} {escape(path["name"])} · {escape(identifier)}</span><small>{count} 点 · {DEFINITIONS[mode]}</small></button>')
             if opened:
                 page=min(self.pages.get(identifier,0),(count-1)//PAGE_SIZE);self.pages[identifier]=page
                 start=page*PAGE_SIZE;end=min(count,start+PAGE_SIZE)

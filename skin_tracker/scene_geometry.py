@@ -72,8 +72,15 @@ class SceneGeometry:
         sim=self.sim; scene=sim.scene; model=sim.model
         cfg=sim.config
         labels={"robot_base":"机器人底座","carriage":"导轨滑台",
+                "rail_base":"导轨固定部分","rail_slide":"导轨滑台",
                 cfg["tool_link"]:"电主轴及刀具",**{f"arm_link_{i}":f"机器人连杆 {i}" for i in range(1,7)}}
         self._urdf(model.urdf,"robot:","robot",model.transform,labels)
+        if cfg.get("rail_metadata",{}).get("integrated"):
+            # The rail is anchored to the floor. Keep it as an obstacle for the
+            # arm and beam, without reporting its intended floor contact.
+            for obj in self.objects:
+                if obj.link == "robot:rail_base":
+                    obj.category = "environment"
         if model.attachment:
             attached=model.attachment
             parent=lambda:model.transform(attached.parent_link)

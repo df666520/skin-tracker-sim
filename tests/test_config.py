@@ -83,6 +83,13 @@ class ScenePersistenceTests(unittest.TestCase):
             original_model.transform(loaded["tool_link"]),
         )
 
+    def test_transfer_clearance_is_validated_before_scene_rebuild(self):
+        for value in (-1, True, "20", float("inf")):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                load_config(self.write_config({**self.config, "transfer_workpiece_clearance_mm": value}))
+        saved = self.write_config({**self.config, "transfer_workpiece_clearance_mm": 12.5})
+        self.assertEqual(load_config(saved)["transfer_workpiece_clearance_mm"], 12.5)
+
     def test_bad_initial_target_angles_are_rejected_during_config_load(self):
         cases = (
             [0],

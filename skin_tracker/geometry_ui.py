@@ -204,6 +204,13 @@ class GeometryWorkbench:
             length = np.linalg.norm(np.diff(points,axis=0),axis=1).sum()
             self.boundary_status.content = f"已选 **{self.boundary['id']}** · {'闭合' if self.boundary['closed'] else '开放'} · 长度约 **{length*1000:.2f} mm**。"
 
+    def hide_boundary_highlight(self):
+        """Leave the CAD controls intact while previewing a saved toolpath."""
+        self.active_pick = None
+        self.boundary_line.visible = False
+        if "skin" in self.topologies:
+            self.boundary_status.content = "边界拾取已关闭。"
+
     def sync_paths(self, selected=None):
         if "skin" not in self.topologies:
             return
@@ -219,6 +226,17 @@ class GeometryWorkbench:
         self.state["paths"] = [path for path in self.state["paths"] if path["id"]!=identifier]
         self.persist()
         self.sync_paths()
+
+    def replace_path(self, edited):
+        """Validate an edited path before publishing it. Keep other path identities stable."""
+        identifier = edited["id"]
+        index = next((i for i, path in enumerate(self.state["paths"]) if path["id"] == identifier), None)
+        if index is None:
+            raise ValueError("轨迹已不存在，请重新选择")
+        checked = validate_workbench({"parent_link": self.state["parent_link"], "paths": [edited]})
+        self.state["paths"][index] = checked["paths"][0]
+        self.sim.config["geometry_workbench"] = copy.deepcopy(self.state)
+        self.sync_paths(identifier)
 
     def draw_path(self):
         if "skin" not in self.topologies:
@@ -251,6 +269,8 @@ class GeometryWorkbench:
         self.sim.stop()
         self.active_pick = target
         if "skin" in self.topologies:
+            if target == "skin" and not self.boundary_line.visible:
+                self.select_boundary()
             self.boundary_status.content = ("**正在拾取**：单击蒙皮，选中边界将显示为黄色轮廓。"
                 if target == "skin" else "边界拾取已关闭。")
 
@@ -380,7 +400,7 @@ class GeometryWorkbench:
             extras = self.definition_data(selected["points_m"],selected["source_boundary"])
             candidate = copy.deepcopy(self.state)
             path = next(p for p in candidate["paths"] if p["id"]==selected["id"])
-            for field in ("normals_m","rpy_deg","rotations","normal_reference_face"):
+            for field in ("normals_m","rpy_deg","rotations","normal_reference_face","orientation_edit"):
                 path.pop(field,None)
             path.update(extras)
             self.state = validate_workbench(candidate)
@@ -432,5 +452,6 @@ class GeometryWorkbench:
             if not np.array_equal(getattr(self,"_drawn_skin_transform",None),local):
                 self._drawn_skin_transform = local.copy()
                 self.targets = targets
-                self.select_boundary()
+                if self.boundary_line.visible:
+                    self.select_boundary()
                 self.draw_path()

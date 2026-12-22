@@ -7,7 +7,49 @@ from pathlib import Path
 import re
 import numpy as np
 
+from .path_orientation import orientation_args
+from .path_pose import _from_rpy
 from .tool_geometry import validate_features, validate_tcp
+
+
+def _orientation_array(values):
+    try:
+        return np.asarray(values, dtype=float)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("轨迹姿态数据必须为规则的数值数组") from exc
+
+
+def _validate_definition(path, points):
+    """Apply identical shape and rotation checks to live and restorable data."""
+    definition = path.get("definition", "position")
+    if definition not in ("position", "normal", "pose"):
+        raise ValueError("轨迹点定义必须为 position、normal 或 pose")
+    for field in ("normals_m", "rpy_deg", "rotations"):
+        if path.get(field) is None:
+            path.pop(field, None)
+    normals = path.get("normals_m")
+    if normals is not None:
+        normals = _orientation_array(normals)
+        if (normals.shape != points.shape or not np.isfinite(normals).all()
+                or np.any(np.linalg.norm(normals, axis=1) < 1e-10)):
+            raise ValueError("每个轨迹点必须有一个有限且非零的法向")
+    rpy = path.get("rpy_deg")
+    if rpy is not None:
+        rpy = _orientation_array(rpy)
+        if rpy.shape != points.shape or not np.isfinite(rpy).all():
+            raise ValueError("每个轨迹点必须有三个有限欧拉角")
+    rotations = path.get("rotations")
+    if rotations is not None:
+        rotations = _orientation_array(rotations)
+        if (rotations.shape != (len(points), 3, 3) or not np.isfinite(rotations).all()
+                or not np.allclose(rotations.transpose(0, 2, 1) @ rotations, np.eye(3), atol=1e-7, rtol=0)
+                or not np.allclose(np.linalg.det(rotations), 1., atol=1e-7, rtol=0)):
+            raise ValueError("轨迹点姿态必须是右手正交旋转矩阵")
+    if definition == "normal" and normals is None and rpy is None and rotations is None:
+        raise ValueError("位置＋法向轨迹缺少法向数据")
+    if definition == "pose" and rpy is None and rotations is None:
+        raise ValueError("完整位姿轨迹缺少姿态数据")
+    return normals, rpy, rotations
 
 
 def validate_workbench(value):
@@ -48,33 +90,15 @@ def validate_workbench(value):
             raise ValueError("轨迹采样间距必须大于零")
         if not isinstance(path.get("mesh_sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", path["mesh_sha256"]):
             raise ValueError("轨迹缺少有效模型指纹")
-        definition = path.get("definition", "position")
-        if definition not in {"position", "normal", "pose"}:
-            raise ValueError("轨迹点定义必须为 position、normal 或 pose")
-        for field in ("normals_m","rpy_deg","rotations"):
-            if path.get(field) is None:
-                path.pop(field,None)
-        normals = path.get("normals_m")
-        if normals is not None:
-            normals = np.asarray(normals, dtype=float)
-            if normals.shape != points.shape or not np.isfinite(normals).all() or np.any(np.linalg.norm(normals,axis=1) < 1e-10):
-                raise ValueError("每个轨迹点必须有一个有限且非零的法向")
-        rpy = path.get("rpy_deg")
-        if rpy is not None:
-            rpy = np.asarray(rpy,dtype=float)
-            if rpy.shape != points.shape or not np.isfinite(rpy).all():
-                raise ValueError("每个轨迹点必须有三个有限欧拉角")
-        rotations = path.get("rotations")
-        if rotations is not None:
-            rotations = np.asarray(rotations,dtype=float)
-            if (rotations.shape != (len(points),3,3) or not np.isfinite(rotations).all()
-                    or not np.allclose(rotations.transpose(0,2,1)@rotations,np.eye(3),atol=1e-7,rtol=0)
-                    or not np.allclose(np.linalg.det(rotations),1.,atol=1e-7,rtol=0)):
-                raise ValueError("轨迹点姿态必须是右手正交旋转矩阵")
-        if definition == "normal" and normals is None and rpy is None and rotations is None:
-            raise ValueError("位置＋法向轨迹缺少法向数据")
-        if definition == "pose" and rpy is None and rotations is None:
-            raise ValueError("完整位姿轨迹缺少姿态数据")
+        normals, rpy, rotations = _validate_definition(path, points)
+        if "orientation_edit" in path:
+            orientation_args(path)
+            _validate_definition(path["orientation_edit"]["original"].copy(), points)
+            if rotations is None:
+                rotations = _from_rpy(rpy, len(points))
+            if ("normal_reference_face" in path or normals is None
+                    or not np.allclose(normals, rotations[:, :, 2], atol=1e-7, rtol=0)):
+                raise ValueError("调整后的轨迹法向必须与完整姿态的 Z 轴一致")
     return result
 
 

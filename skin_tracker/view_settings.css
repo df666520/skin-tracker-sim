@@ -20,6 +20,9 @@
 :root:has(#skin-menu-marker[data-mode="compact"]) button:has(.tabler-icon-arrow-back)::after {
   content: "返回简洁界面"; font-size: 12px; white-space: nowrap;
 }
+:root:has(#skin-menu-marker[data-mode="compact"][lang="en"]) button:has(.tabler-icon-arrow-back)::after {
+  content: "Back to compact view";
+}
 :root:has(#skin-menu-marker[data-mode="compact"]):has([data-dock-unmergeable-header] .tabler-icon-arrow-back) div:has(> div > #skin-menu-marker) {
   display: none !important;
 }

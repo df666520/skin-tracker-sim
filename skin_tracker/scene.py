@@ -12,6 +12,7 @@ from .kinematics import matrix_to_wxyz, solve_aim, aiming_rotation
 from .appearance import MechanismView
 from .workpiece import WorkpieceAssembly
 from .mesh_scaling import scaling_matrix
+from .stations import station_labels
 
 
 def quat_xyz(degrees):
@@ -67,14 +68,19 @@ class WorkcellScene:
                                 position=(3,-4,8), wxyz=quat_xyz([25,-25,-20]), cast_shadow=True)
         self.robot = ViserUrdf(server, model.urdf, root_node_name="/robot")
         self.appearance_views = {}
+        self.rail_view = None
+        if model.config.get("rail_metadata",{}).get("integrated"):
+            from .rail_setup import RailView
+            self.rail_view = RailView(server, model, config.get("rail_appearance"))
+            RailView.replace_merged_visuals(self.robot, model)
+            self.appearance_views["导轨与滑台"] = self.rail_view
         self.attached_robot = None
         if model.attachment:
-            self.attached_root=s.add_frame("/sts",show_axes=False)
+            self.attached_root=s.add_frame("/sts",show_axes=False,visible=config.get("show_sts",False))
             self.attached_robot=MechanismView(server,model.attachment,root_node_name="/sts",
                 appearance=config["attached_target"].get("appearance"),kind="sts")
             self.appearance_views["STS 主动靶标"]=self.attached_robot
-            self.bracket_root=s.add_frame("/sts_bracket",show_axes=False,
-                visible=bool(config["attached_target"].get("demo_bracket",False)))
+            self.bracket_root=s.add_frame("/sts_bracket",show_axes=False,visible=False)
             plate=config["attached_target"].get("mount_plate")
             if plate is not None:
                 # Parent is the flange, not the STS CAD root or a moving head.
@@ -94,7 +100,7 @@ class WorkcellScene:
             self.joint_axes=[]
             for index,color in enumerate(((20,190,191),(190,80,220))):
                 self.joint_axes.append(s.add_line_segments(f"/sts_axis_{index}",
-                    np.zeros((1,2,3),dtype=np.float32),color,thickness=3.,thickness_units="screen"))
+                    np.zeros((1,2,3),dtype=np.float32),color,thickness=3.,thickness_units="screen",visible=False))
         self.slots = {}
         self.placeholder = {}
         self.external = {}
@@ -113,7 +119,7 @@ class WorkcellScene:
             self._tracker()
         else:
             # This root belongs to the world, not to the robot or the moving head.
-            self.tracker_root=s.add_frame("/laser_tracker",show_axes=False)
+            self.tracker_root=s.add_frame("/laser_tracker",show_axes=False,visible=config.get("show_laser_tracker",False))
             self.tracker_robot=MechanismView(server,tracker_device.mechanism,
                 root_node_name="/laser_tracker",appearance=config["tracker_mechanism"].get("appearance"),kind="tracker")
             self.appearance_views["Radian Pro 跟踪仪"]=self.tracker_robot
@@ -122,10 +128,10 @@ class WorkcellScene:
                 self.placeholder[slot].visible=False
             self._tracker_support(tracker_device)
         self.beam = s.add_line_segments("/tracking/beam", np.zeros((1,2,3), dtype=np.float32),
-                                        (27,191,173), thickness=2.5, thickness_units="screen")
+                                        (27,191,173), thickness=2.5, thickness_units="screen",visible=False)
         self.axis = s.add_line_segments("/tracking/receiver_axis", np.zeros((1,2,3), dtype=np.float32),
-                                        (246,165,42), thickness=4, thickness_units="screen")
-        self.center = s.add_icosphere("/tracking/center", radius=.004, color=(253,224,71))
+                                        (246,165,42), thickness=4, thickness_units="screen",visible=False)
+        self.center = s.add_icosphere("/tracking/center", radius=.004, color=(253,224,71),visible=False)
         self.mount_frame = s.add_frame("/tracking/mount_axes", axes_length=.22, axes_radius=.005, visible=False)
         self.mount_label = s.add_label("/tracking/mount_label", "STS 安装基准", font_screen_scale=.65, visible=False)
         # The assembly mount and the user's optical reference are distinct frames.
@@ -156,8 +162,8 @@ class WorkcellScene:
         self.tcp_marker=s.add_icosphere("/tool_tcp/origin",radius=.003,
                                         color=(211,71,186),visible=False)
         self.tcp_label=s.add_label("/tool_tcp/label","TCP",font_screen_scale=.7,visible=False)
-        self.target_label = s.add_label("/tracking/label", "STS · 2R" if model.attachment else "2-AXIS TARGET", font_screen_scale=.8)
-        self.tracker_label = s.add_label("/tracker_label", "RADIAN PRO" if tracker_device is not None else "LASER TRACKER", font_screen_scale=.85)
+        self.target_label = s.add_label("/tracking/label", "STS · 2R" if model.attachment else "2-AXIS TARGET", font_screen_scale=.8,visible=False)
+        self.tracker_label = s.add_label("/tracker_label", "RADIAN PRO" if tracker_device is not None else "LASER TRACKER", font_screen_scale=.85,visible=False)
         self.tracker_center_marker=s.add_icosphere("/tracker_optical/center",radius=.004,
                                                    color=(253,224,71),visible=False)
         self.tracker_optical_frame=s.add_frame("/tracker_optical/axes",axes_length=.09,
@@ -172,11 +178,12 @@ class WorkcellScene:
         for slot, spec in config.get("meshes", {}).items():
             self.import_mesh(slot, spec)
         self._tool_geometry_target=self._prepare_tool_geometry_target()
-        self._tool_handles=self._collect_tool_visual_handles()
+        self._tool_handles,self._target_handles=self._collect_visual_handles()
         self.set_tool_visible(config.get("tool_visible",True))
+        self._update_measurement_visibility()
 
-    def _collect_tool_visual_handles(self):
-        """Collect only tool-body visuals; never hide kinematic parent frames."""
+    def _collect_visual_handles(self):
+        """Keep the tool and the legacy URDF target independently switchable."""
         joints=list(self.model.urdf.joint_map.values())
         excluded={self.config["target_mount_link"]}
         for name in (self.config["target_yaw_joint"],self.config["target_pitch_joint"]):
@@ -201,8 +208,31 @@ class WorkcellScene:
             selected.update(children)
         selected-=protected
         visual_scene=self.model.urdf.scene
-        return [handle for (node,_),handle in zip(visual_scene.geometry.items(),self.robot._meshes)
-                if visual_scene.graph.transforms.parents.get(node) in selected]
+        tool,target=[],[]
+        for node,handle in zip(visual_scene.geometry,self.robot._meshes):
+            link=visual_scene.graph.transforms.parents.get(node)
+            if link in selected:
+                tool.append(handle)
+            elif link in excluded:
+                target.append(handle)
+        return tool,target
+
+    def _update_measurement_visibility(self):
+        show_sts=self.config.get("show_sts",False)
+        if self.model.attachment:
+            self.attached_root.visible=show_sts
+            self.bracket_root.visible=show_sts and bool(self.config["attached_target"].get("demo_bracket",False))
+        else:
+            for handle in getattr(self,"_target_handles",()):
+                handle.visible=show_sts
+        show_tracker=self.config.get("show_laser_tracker",False)
+        if self.tracker_robot is not None:
+            self.tracker_root.visible=show_tracker
+        else:
+            for slot in ("tracker_body","tracker_head"):
+                self.slots[slot].visible=show_tracker
+        if not show_tracker:
+            self.gizmo.visible=False
 
     def set_tool_visible(self, visible):
         """Show/hide only tool visuals, preserving robot/STS/TCP poses and frames."""
@@ -296,19 +326,32 @@ class WorkcellScene:
         return self.server.scene.add_mesh_trimesh(name, mesh, position=position, wxyz=quat_xyz(rpy))
 
     def _rail(self):
+        self.station_root = self.server.scene.add_frame("/stations", show_axes=False)
         p="/assets/rail_fixed/demo"
         lo, hi=self.config["rail_limits_m"]
         mid=(lo+hi)/2
         length=hi-lo+.9
-        self._box(p+"/bed",(length,.9,.16),(mid,0,.12),(55,67,83))
-        for i,y in enumerate([-.245,.245]):
-            self._box(p+f"/track{i}",(length-.16,.09,.095),(mid,y,.245),(156,170,185))
-        for i,x in enumerate(np.linspace(lo-.2,hi+.2,10)):
-            self._box(p+f"/foot{i}",(.14,1.03,.12),(float(x),0,.015),(84,94,109))
-        for i,x in enumerate(self.config["stations_m"]):
-            self._box(f"/stations/{i}/mark",(.025,.9,.008),(x,0,.209),(26,180,163))
-            self.server.scene.add_label(f"/stations/{i}/label",f"S{i+1}  ·  {x:.2f} m",
-                        position=(x,-.57,.15), font_screen_scale=.8)
+        imported=self.config.get("rail_metadata",{}).get("integrated",False)
+        if not imported:
+            self._box(p+"/bed",(length,.9,.16),(mid,0,.12),(55,67,83))
+            for i,y in enumerate([-.245,.245]):
+                self._box(p+f"/track{i}",(length-.16,.09,.095),(mid,y,.245),(156,170,185))
+            for i,x in enumerate(np.linspace(lo-.2,hi+.2,10)):
+                self._box(p+f"/foot{i}",(.14,1.03,.12),(float(x),0,.015),(84,94,109))
+        self.refresh_stations(self.config)
+
+    def refresh_stations(self, config):
+        for handle in getattr(self,"station_handles",[]):
+            handle.remove()
+        for name in list(self.physical_meshes):
+            if name.startswith("/stations/"):
+                del self.physical_meshes[name]
+        self.station_handles=[]
+        z=config.get("rail_metadata",{}).get("station_mark_z_m",.209)
+        for i,(x,label) in enumerate(zip(config["stations_m"],station_labels(config))):
+            self.station_handles.append(self._box(f"/stations/{i}/mark",(.025,.9,.008),(x,0,z),(26,180,163)))
+            self.station_handles.append(self.server.scene.add_label(f"/stations/{i}/label",label,
+                        position=(x,-.57,.15), font_screen_scale=.8))
 
     def _skin(self):
         p="/assets/workpiece/demo"
@@ -358,7 +401,7 @@ class WorkcellScene:
         0.25214401717 m below the zero-pose optical anchor. This support is a
         separate world-level assembly and never inherits either head joint.
         """
-        self.tracker_support_root=self.server.scene.add_frame("/laser_tracker_support",show_axes=False)
+        self.tracker_support_root=self.server.scene.add_frame("/laser_tracker_support",show_axes=False,visible=False)
         support=device.spec.get("metadata",{}).get("base_support",{})
         xy=np.asarray(support.get("axis_center_xy_m",[0,-.000000999963]),dtype=float)
         self._support_top_z=float(support.get("base_bottom_z_m",-.25214401717))
@@ -379,8 +422,10 @@ class WorkcellScene:
         self.tracker_support_root.position=anchor
         bottom_z=self._support_top_z-self._support_thickness
         height_above_ground=anchor[2]+bottom_z-.02
-        self.tracker_support_root.visible=bool(device.spec.get("demo_support",True)) and height_above_ground>.08
-        if not self.tracker_support_root.visible or self._support_anchor_height==float(anchor[2]):
+        # The support is a physical obstacle even when hidden in the viewport.
+        supported=bool(device.spec.get("demo_support",True)) and height_above_ground>.08
+        self.tracker_support_root.visible=self.config.get("show_laser_tracker",False) and supported
+        if not supported or self._support_anchor_height==float(anchor[2]):
             return
         self._support_anchor_height=float(anchor[2])
         column_bottom=np.array([self._support_x,self._support_y,bottom_z-min(.55,height_above_ground*.4)])
@@ -422,13 +467,27 @@ class WorkcellScene:
         self.placeholder[slot].visible=True
 
     def _check_tracker_slot(self, slot):
+        if slot == "rail_fixed" and self.config.get("rail_metadata",{}).get("integrated"):
+            raise ValueError("导轨已包含在机构 URDF 中，不能再叠加静态导轨模型")
         if slot == "workpiece" and self.workpiece_assembly is not None:
             raise ValueError("蒙皮与夹具已由加工平台装配控制，请在平台布局中调整")
         if getattr(self.model,"tracker_device",None) is not None and slot in ("tracker_body","tracker_head"):
             raise ValueError("真实跟踪仪已由独立 URDF 控制，不能通过静态模型插槽替换或恢复其机身/转动头")
 
-    def update(self, joint_config, tracker, aim, show_axes=False, show_beam=True, show_skin=True, tracker_aim=None):
+    def update(self, joint_config, tracker, aim, show_axes=None, show_beam=None, show_skin=True, tracker_aim=None):
+        self._update_measurement_visibility()
+        if show_axes is None:
+            show_axes=self.config.get("show_tracking_annotations",False)
+        if show_beam is None:
+            show_beam=self.config.get("show_laser_beam",False)
+        target_axes=show_axes and self.config.get("show_sts",False)
+        tracker_axes=show_axes and self.config.get("show_laser_tracker",False)
         self.robot.update_cfg(joint_config)
+        if getattr(self,"rail_view",None) is not None:
+            self.rail_view.update_cfg(joint_config)
+            delta=self.model.rail_world_delta
+            self.station_root.position=delta[:3,3]
+            self.station_root.wxyz=matrix_to_wxyz(delta[:3,:3])
         tcp=self.model.tcp_transform
         self.tcp_frame.visible=tcp is not None
         self.tcp_marker.visible=tcp is not None
@@ -466,17 +525,17 @@ class WorkcellScene:
                 axis=axis/np.linalg.norm(axis)
                 point=joint_pose[:3,3]
                 handle.points=np.array([[point-.10*axis,point+.10*axis]],dtype=np.float32)
-                handle.visible=show_axes
+                handle.visible=target_axes
         self.center.position=center
-        self.center.visible=show_axes and (attached is None or optics is not None)
+        self.center.visible=target_axes and (attached is None or optics is not None)
         self.mount_frame.position=T[:3,3]
         self.mount_frame.wxyz=matrix_to_wxyz(T[:3,:3])
         if attached:
             self.mount_frame.axes_length=.08
-        self.mount_frame.visible=show_axes
+        self.mount_frame.visible=target_axes
         self.mount_label.position=T[:3,3]+np.array([0,0,.10])
-        self.mount_label.visible=show_axes and attached is not None
-        optical_axes_visible=show_axes and optical_pose is not None
+        self.mount_label.visible=target_axes and attached is not None
+        optical_axes_visible=target_axes and optical_pose is not None
         self.optical_frame.visible=optical_axes_visible
         self.optical_negative_axes.visible=optical_axes_visible
         for label in self.optical_axis_labels.values():
@@ -484,15 +543,18 @@ class WorkcellScene:
         if optical_pose is not None:
             self.optical_frame.position=optical_pose[:3,3]
             self.optical_frame.wxyz=matrix_to_wxyz(optical_pose[:3,:3])
-        self.receiver_arrow.visible=show_axes and receiver_direction is not None
+        self.receiver_arrow.visible=target_axes and receiver_direction is not None
         self.receiver_label.visible=self.receiver_arrow.visible
+        english = self.config.get("menu_layout", {}).get("language") == "en"
+        self.mount_label.text = "STS mounting datum" if english else "STS 安装基准"
         if receiver_direction is not None:
             self.receiver_arrow.points=np.array([[center,center+.16*receiver_direction]],dtype=np.float32)
             self.receiver_label.position=center+.185*receiver_direction
-            self.receiver_label.text=f"当前接收轴 {optics.axis}"
-        self.target_label.text="STS 光学中心" if optics is not None else ("STS · 2R" if attached else "2-AXIS TARGET")
+            self.receiver_label.text=("Receiver axis " if english else "当前接收轴 ") + str(optics.axis)
+        self.target_label.text=(("STS optical center" if english else "STS 光学中心") if optics is not None
+                                else ("STS · 2R" if attached else "2-AXIS TARGET"))
         self.target_label.position=center+np.array([0,0,.14 if attached else .19])
-        self.target_label.visible=show_axes
+        self.target_label.visible=target_axes
         tracker_device=getattr(self.model,"tracker_device",None)
         tracker_center=np.asarray(tracker,dtype=float)
         self.tracker_center_marker.visible=False
@@ -508,17 +570,17 @@ class WorkcellScene:
             tracker_center=np.asarray(tracker_device.optical_center,dtype=float)
             tracker_optical_pose=tracker_device.optics.pose(tracker_device.parent_transform)
             self.tracker_center_marker.position=tracker_center
-            self.tracker_center_marker.visible=show_axes
+            self.tracker_center_marker.visible=tracker_axes
             self.tracker_optical_frame.position=tracker_optical_pose[:3,3]
             self.tracker_optical_frame.wxyz=matrix_to_wxyz(tracker_optical_pose[:3,:3])
-            self.tracker_optical_frame.visible=show_axes
+            self.tracker_optical_frame.visible=tracker_axes
             if tracker_device.optics.axis is not None:
                 emission=np.asarray(tracker_device.optics.direction(tracker_device.parent_transform),dtype=float)
                 self.tracker_emitter_arrow.points=np.array([[tracker_center,tracker_center+.18*emission]],dtype=np.float32)
-                self.tracker_emitter_arrow.visible=show_axes
+                self.tracker_emitter_arrow.visible=tracker_axes
                 self.tracker_emitter_label.position=tracker_center+.205*emission
-                self.tracker_emitter_label.text=f"跟踪仪出光轴 {tracker_device.optics.axis}"
-                self.tracker_emitter_label.visible=show_axes
+                self.tracker_emitter_label.text=("Emitter axis " if english else "跟踪仪出光轴 ") + str(tracker_device.optics.axis)
+                self.tracker_emitter_label.visible=tracker_axes
             self.gizmo.position=tuple(tracker_device.position)
         else:
             self.slots["tracker_body"].position=tracker_center
@@ -530,7 +592,7 @@ class WorkcellScene:
             except ValueError:
                 pass
         self.tracker_label.position=tracker_center+np.array([0,0,.3])
-        self.tracker_label.visible=show_axes
+        self.tracker_label.visible=tracker_axes
         carriage=self.model.transform(self.config["carriage_link"])
         self.slots["carriage"].position=carriage[:3,3]
         self.slots["carriage"].wxyz=matrix_to_wxyz(carriage[:3,:3])
@@ -545,7 +607,7 @@ class WorkcellScene:
         self.beam.visible=show_beam and (attached is None or optics is not None)
         if aim and attached is None:
             self.axis.points=np.array([[center,center+.32*aim.direction_world]],dtype=np.float32)
-        self.axis.visible=show_axes and aim is not None and attached is None
+        self.axis.visible=target_axes and aim is not None and attached is None
 
     def target_center(self):
         attached=self.model.attachment
@@ -601,7 +663,7 @@ class WorkcellScene:
             flange = self.model.transform(flange_link)
             center = flange[:3, 3]
             distance = 1.2
-            if self.model.attachment:
+            if self.model.attachment and self.config.get("show_sts",False):
                 target = self.target_center()
                 # Include the STS when it is mounted above a tall spindle.
                 distance += float(np.linalg.norm(target-center))

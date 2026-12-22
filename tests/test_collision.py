@@ -1,4 +1,5 @@
 """Real triangle intersections, closed-volume containment, and exclusions."""
+from itertools import combinations
 from pathlib import Path
 
 import numpy as np
@@ -106,6 +107,23 @@ def test_every_disconnected_source_component_is_checked_for_containment():
     assert report.colliding and report.contacts[0].kind == "containment"
 
 
+def test_many_open_parts_preserve_nested_cavity_and_last_component_containment():
+    # 8,193 representatives × 2 closed shells exercises the bounded-memory path.
+    count = 8193
+    triangles = np.tile([[0., 0., 0.], [.001, 0., 0.], [0., .001, 0.]], (count, 1, 1))
+    triangles[:-1, :, 0] += 10. + .002 * np.arange(count-1)[:, None]
+    parts = trimesh.Trimesh(vertices=triangles.reshape(-1, 3), faces=np.arange(3*count).reshape(-1, 3),
+                            process=False)
+    cavity = trimesh.creation.box(extents=[2.]*3)
+    cavity.invert()
+    shell = trimesh.util.concatenate([trimesh.creation.box(extents=[4.]*3), cavity])
+    checker = CollisionChecker([obj("shell", shell), obj("parts", parts)])
+    assert not checker.check().colliding
+    report = checker.check({"parts": transform((1.5, 0, 0))})
+    assert report.contacts[0].kind == "containment"
+    assert_allclose(report.contacts[0].point_world, [1.5+.001/3, .001/3, 0.])
+
+
 def test_torus_hole_does_not_use_convex_hull_or_aabb_as_occupied_volume():
     torus = trimesh.creation.torus(major_radius=1., minor_radius=.2, major_sections=32, minor_sections=16)
     small = trimesh.creation.box(extents=[.1, .1, .1])
@@ -182,6 +200,130 @@ def test_exclusions_are_unordered_and_categories_do_not_silently_filter_pairs():
     assert len(checker.check().contacts) == 3
     objects[2].enabled = False
     assert [contact.pair for contact in checker.check().contacts] == [("a", "b")]
+
+
+def test_pair_filters_follow_enabled_exclusions_and_per_query_clearance():
+    a, b, c, d = [obj(name, xyz=(x, 0, 0)) for name, x in
+                  zip("abcd", [0., 1.05, 2.075, 3.125])]
+    checker = CollisionChecker([a, b, c, d], touch_tolerance_m=.03, clearance_m=.06,
+                               clearance_pairs=[("b", "a"), ("c", "b")])
+
+    def verify(count, expected, **options):
+        report = checker.check(**options)
+        assert report.checked_pairs == count
+        assert report.broadphase_pairs == len(expected)
+        assert [(contact.pair, contact.kind) for contact in report.contacts] == expected
+
+    # AB and CD both have a 50 mm gap, but only AB has a clearance requirement.
+    ab, bc = (("a", "b"), "clearance"), (("b", "c"), "touch")
+    verify(6, [ab, bc])
+    verify(6, [bc], check_clearance=False)
+    verify(6, [ab, bc])
+    checker.set_exclusions([("b", "a")])
+    verify(5, [bc])
+    checker.set_exclusions([("c", "b")])  # Same count, different mask.
+    verify(5, [ab])
+    b.enabled = False
+    verify(3, [])
+    b.enabled, c.enabled = np.bool_(True), False
+    verify(3, [ab])
+    c.enabled = True
+    checker.set_exclusions([])
+    checker.clearance_m = .01  # Never shrink the ordinary touch tolerance.
+    verify(6, [bc])
+    b.enabled = 1  # Equal to True, but cannot bypass type validation on a cached pair list.
+    with pytest.raises(ValueError, match="enabled"):
+        checker.check()
+    b.enabled = c.enabled = d.enabled = False
+    verify(0, [])
+    a.enabled = False
+    verify(0, [])
+    assert CollisionChecker([]).check().checked_pairs == 0
+
+
+@pytest.mark.parametrize("extra, expected", [(0., True), (5e-13, True), (3e-12, False), (.001, False)])
+def test_diagonal_clearance_uses_euclidean_gap_including_boundary_slack(extra, expected):
+    # Both axis gaps are under 50 mm even when their Euclidean norm exceeds it.
+    checker = CollisionChecker([obj("a"), obj("far", xyz=(8, 0, 0)),
+                                obj("b", xyz=(1.03, 1.04+extra, 0))],
+                               clearance_pairs=[("b", "a")], clearance_m=.05)
+    report = checker.check()
+    assert report.checked_pairs == 3
+    assert report.broadphase_pairs == int(expected)
+    assert report.colliding is expected
+    if expected:
+        assert report.contacts[0].kind == "clearance"
+        assert report.contacts[0].distance_m == pytest.approx(np.hypot(.03, .04+extra), abs=1e-14)
+
+
+def test_containment_representatives_and_lazy_mesh_poses_refresh_on_every_snapshot():
+    shell = trimesh.creation.box(extents=[2, 2, 2])
+    probe = obj("probe", trimesh.creation.box(extents=[.1]*3), xyz=(10, 0, 0))
+    checker = CollisionChecker([obj("left", shell), probe, obj("right", shell, xyz=(5, 0, 0))])
+    assert checker.check().broadphase_pairs == 0
+    for x, expected, kind in [(0., ("left", "probe"), "containment"),
+                              (6., ("probe", "right"), "surface"),
+                              (5., ("probe", "right"), "containment")]:
+        report = checker.check({"probe": transform((x, 0, 0), (.1, .2, .3))})
+        assert report.broadphase_pairs == len(report.contacts) == 1
+        contact = report.contacts[0]
+        assert (contact.pair, contact.kind) == (expected, kind)
+        assert abs(contact.point_world[0] - x) < .1
+        assert checker.check().broadphase_pairs == 0
+
+
+def test_random_batched_bounds_and_contacts_match_scalar_boxes_and_pairwise_checks():
+    rng = np.random.default_rng(601)
+    mesh = trimesh.creation.box(extents=[1.5, .45, .7])
+    mesh.apply_translation((.2, -.1, .35))
+    objects = [obj(name, mesh) for name in "abcde"]
+    clearance = {("a", "b"), ("c", "e"), ("a", "e")}
+    checker = CollisionChecker(objects, touch_tolerance_m=.03, clearance_m=.25,
+                               clearance_pairs=clearance)
+    pairs = list(combinations(objects, 2))
+    individual = {}
+    for a, b in pairs:
+        ids = a.id, b.id
+        individual[ids] = CollisionChecker([a, b], touch_tolerance_m=.03, clearance_m=.25,
+                                           clearance_pairs=clearance & {ids})
+    for i in range(12):
+        poses = {o.id: transform(rng.uniform(-1., 1., 3), rng.uniform(-3., 3., 3)) for o in objects}
+        # Alternate ordinary transform edits with per-query overrides.
+        objects[0].transform = poses["a"]
+        report = checker.check({k: v for k, v in poses.items() if k != "a"}, check_clearance=i % 2 == 0)
+        bounds = {}
+        for name, matrix in poses.items():
+            corners = trimesh.transform_points(mesh.vertices, matrix)
+            bounds[name] = corners.min(axis=0), corners.max(axis=0)
+        expected, narrowed = [], 0
+        for (a, b), single in individual.items():
+            lo_a, hi_a = bounds[a]
+            lo_b, hi_b = bounds[b]
+            gap = np.linalg.norm(np.maximum(0., np.maximum(lo_a-hi_b, lo_b-hi_a)))
+            limit = .25 if i % 2 == 0 and (a, b) in clearance else .03
+            narrowed += int(gap <= limit + 1e-12)
+            expected.extend(single.check({a: poses[a], b: poses[b]}, check_clearance=i % 2 == 0).contacts)
+        assert report.checked_pairs == len(pairs)
+        assert report.broadphase_pairs == narrowed
+        assert report.contacts == expected
+
+
+@pytest.mark.parametrize("bad", [
+    np.diag([-1., 1., 1., 1.]),  # orthogonal, but a reflection
+    np.diag([1., 1.00000006, 1., 1.]),  # orthogonality exceeds tolerance
+    np.diag([1., 1., 1., 1.+2e-10]),
+    np.full((4, 4), np.inf),
+    np.eye(3),
+])
+def test_invalid_last_pose_even_if_disabled_does_not_partially_update_fcl(bad):
+    a, b, c = obj("a"), obj("b", xyz=(.4, 0, 0)), obj("c", enabled=False)
+    checker = CollisionChecker([a, b, c])
+    assert checker.check().colliding
+    before = checker._fcl["a"].getTranslation().copy()
+    with pytest.raises(ValueError):
+        checker.check({"a": transform((.3, 0, 0)), "c": bad})
+    np.testing.assert_array_equal(checker._fcl["a"].getTranslation(), before)
+    assert checker.check().colliding
 
 
 def test_invalid_input_and_transform_updates_are_atomic():

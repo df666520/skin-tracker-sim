@@ -1,0 +1,48 @@
+{
+  "source_export": "D:\\gpt\\mechanism-editor\\outputs\\guide_rail_slipway",
+  "mount_frame": {
+    "name": "robot_mount",
+    "group": "g002",
+    "point_m": [
+      -5.568593263626099,
+      2.9302531480789185,
+      2.9471891593857436e-08
+    ],
+    "rpy_deg": [
+      0.0,
+      0.0,
+      90.0
+    ]
+  },
+  "mount_method": "Center of the 1050 mm square top face of p0025; not whole-group AABB",
+  "mount_height_m": 0.6540003379855329,
+  "floor_z_m": -0.035,
+  "source_limits_m": [
+    -1.0,
+    4.0
+  ],
+  "source_axis": [
+    0,
+    1,
+    0
+  ],
+  "world_axis": [
+    1,
+    0,
+    0
+  ],
+  "world_from_cad_xyz_m": [
+    -2.930253148078919,
+    -5.5685932636260995,
+    0.6540003085136413
+  ],
+  "world_from_cad_rpy_deg": [
+    0,
+    0,
+    -90
+  ],
+  "source_joint": "group_joint_g002",
+  "coordinate_offset_m": 0.0,
+  "integrated": true,
+  "station_mark_z_m": -0.030000000000000002
+}

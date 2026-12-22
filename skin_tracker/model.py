@@ -71,6 +71,15 @@ class WorkcellModel:
             raise ValueError(f"无法加载 URDF {source}: {exc}") from exc
 
         self._validate_model()
+        self.rail_installation = None
+        if config.get("rail_metadata", {}).get("integrated"):
+            self._rail_origin = self.urdf.joint_map["world_to_rail"].origin.copy()
+            self._rail_zero = self.urdf.get_transform(config["carriage_link"]).copy()
+            self.set_rail_installation(config.get("rail_installation", {
+                "xyz_m": self._rail_zero[:3, 3].tolist(),
+                "rpy_deg": Rotation.from_matrix(self._rail_zero[:3, :3]).as_euler("xyz", degrees=True).tolist()}))
+        elif config.get("rail_installation") is not None:
+            raise ValueError("当前机构不支持导轨安装设置")
         # Installation is upstream of A1, separate from the six joint angles.
         self.base_joint = self._find_base_joint()
         self.base_rpy_deg = None
@@ -112,6 +121,17 @@ class WorkcellModel:
     def nominal_joint_origin(self,name):
         origin=self._nominal_joint_origins.get(name,self.urdf.joint_map[name].origin)
         return np.eye(4) if origin is None else origin.copy()
+
+    def set_rail_installation(self, value):
+        from .rail_setup import validate_installation, installation_matrix
+        spec = validate_installation(value)
+        if not hasattr(self, "_rail_zero"):
+            raise ValueError("当前机构不支持导轨安装设置")
+        self.rail_world_delta = installation_matrix(spec) @ np.linalg.inv(self._rail_zero)
+        self.urdf.joint_map["world_to_rail"].origin = self.rail_world_delta @ self._rail_origin
+        self.urdf.update_cfg({"world_to_rail": 0.})
+        self.rail_installation = spec
+        self.config["rail_installation"] = copy.deepcopy(spec)
 
     def _find_base_joint(self):
         parents = {joint.child: joint for joint in self.urdf.robot.joints}

@@ -9,14 +9,16 @@ import html
 from contextlib import contextmanager
 from pathlib import Path
 import viser
-from .compact_layout import CompactUI, MENUS, PAGES, INSPECTORS, NATIVE_VIEW_COMMANDS
+from .interface_language import GuiLanguage, LANGUAGES, menu_value
+from .compact_layout import (CompactUI, MENUS, PAGES, INSPECTORS, NATIVE_VIEW_COMMANDS, TRANSFER_PAGE,
+                             MDG_PAGE, PAPER_MDG_PAGE, MDP_PAGE, workcell_status)
 
 
 MODES={"简洁软件界面":"compact","左右分区工作台":"workbench","顶部功能区":"ribbon","右侧树状菜单":"sidebar"}
 LEFT_PAGES={
-    "轨迹":("轨迹管理","蒙皮边界与轨迹",),
+    "轨迹":("轨迹管理","蒙皮边界与轨迹","多站位加工规划",MDP_PAGE,TRANSFER_PAGE),
     "工件":("蒙皮、夹具与平台",),
-    "模型":("模型缩放","模型配色","外部模型"),
+    "模型":("导轨安装","模型缩放","模型配色","外部模型"),
     "场景":("场景保存与读取",),
     "视图":("视角与显示",),
 }
@@ -35,9 +37,9 @@ LEFT_LABELS={label for labels in LEFT_PAGES.values() for label in labels}
 SECTIONS={
     "总览":("视角与显示",),
     "机器人":("运动与站位","机器人关节","机器人基座安装","TCP 与刀具","拖动 TCP 跟随"),
-    "加工轨迹":("轨迹管理","蒙皮边界与轨迹","轨迹执行"),
+    "加工轨迹":("轨迹管理","蒙皮边界与轨迹","多站位加工规划",MDP_PAGE,TRANSFER_PAGE,"轨迹执行"),
     "测量跟踪":("STS 主动靶标","主动靶标与跟踪仪","激光跟踪仪 · Radian Pro","STS 末端安装"),
-    "布局与模型":("蒙皮、夹具与平台","模型缩放","模型配色","外部模型"),
+    "布局与模型":("蒙皮、夹具与平台","导轨安装","模型缩放","模型配色","外部模型"),
     "检测":("碰撞与断光检测",),
     "在线控制":("在线闭环控制","全方法测试","机器人参数偏差"),
     "系统标定":("系统参数标定","标定测量与手眼误差","机器人参数偏差"),
@@ -58,12 +60,16 @@ HINTS={
 
 def validate_menu_layout(value):
     if value is None: value={}
-    if not isinstance(value,dict) or set(value)-{"mode","section","left_page","right_page","compact_page","inspector_page"}:
+    if not isinstance(value,dict) or set(value)-{"mode","language","section","left_page","right_page","compact_page","inspector_page"}:
         raise ValueError("menu_layout 包含未知选项")
-    result={"mode":"compact","section":"总览","left_page":"轨迹","right_page":"运行",
+    result={"mode":"compact","language":"zh","section":"总览","left_page":"轨迹","right_page":"运行",
             "compact_page":"轨迹执行","inspector_page":"状态",**value}
+    if result["compact_page"] == "两位姿转移规划":
+        result["compact_page"] = TRANSFER_PAGE
     if result["mode"] not in MODES.values():
         raise ValueError("菜单模式应为 compact、workbench、ribbon 或 sidebar")
+    if result["language"] not in LANGUAGES.values():
+        raise ValueError("显示语言应为 zh 或 en")
     if not isinstance(result["section"],str) or result["section"] not in SECTIONS:
         raise ValueError("未知菜单功能分区")
     for field,choices in (("left_page",LEFT_PAGES),("right_page",RIGHT_PAGES),
@@ -78,6 +84,7 @@ class MenuLayout:
         self.sim=sim
         self.settings=validate_menu_layout(sim.config.get("menu_layout"))
         g=sim.server.gui
+        self.language = GuiLanguage(g)
         self.sections=[]
         self.help_text=[]
         self._css=Path(__file__).with_name("menu_layout.css").read_text(encoding="utf-8")
@@ -87,6 +94,9 @@ class MenuLayout:
         self.banner=g.add_html("",order=-300)
         self.mode_ui=sim.watch(g.add_dropdown("菜单模式",list(MODES),
             initial_value=next(k for k,v in MODES.items() if v==self.settings["mode"]),order=-200),"menu:mode")
+        self.language_ui=sim.watch(g.add_dropdown("显示语言",list(LANGUAGES),
+            initial_value=next(k for k,v in LANGUAGES.items() if v==self.settings["language"]),
+            order=-190),"menu:language")
         self.nav=g.add_button_group("功能分区",list(SECTIONS),order=-100)
         self.nav.on_click(lambda event:sim.events.put(("menu:section",event.target.value)) if event.client_id is not None else None)
         self.footer=g.add_html("",order=1e15)
@@ -134,14 +144,22 @@ class MenuLayout:
         self.apply(place=True)
 
     def dispatch(self,action,value):
-        if action=="menu:mode":
+        if action == "menu:open_transfer":
+            action, value = "menu:command", ("轨迹", TRANSFER_PAGE)
+        if action=="menu:language":
+            code=LANGUAGES.get(value,value)
+            self.settings=validate_menu_layout({**self.settings,"language":code})
+            self.apply(place=False)
+        elif action=="menu:mode":
             mode=MODES.get(value,value)
             self.settings=validate_menu_layout({**self.settings,"mode":mode})
             self.apply(place=True)
         elif action=="menu:section":
+            value=menu_value(SECTIONS,value)
             self.settings=validate_menu_layout({**self.settings,"section":value})
             self.apply(place=False)
         elif action in {"menu:left_page","menu:right_page"}:
+            value=menu_value(LEFT_PAGES if action=="menu:left_page" else RIGHT_PAGES,value)
             self.settings=validate_menu_layout({**self.settings,action.split(":",1)[1]:value})
             self.apply(place=False)
         elif action=="menu:command":
@@ -149,11 +167,16 @@ class MenuLayout:
             if category not in MENUS or page==category:return
             if page not in MENUS[category] or page not in self.compact.available:
                 raise ValueError("此场景不支持该功能")
+            if page in (MDG_PAGE, PAPER_MDG_PAGE):
+                self.sim.multistation.open_mdg(paper=page == PAPER_MDG_PAGE)
+                page = "多站位加工规划"
+            elif page == "多站位加工规划":
+                self.sim.multistation.open_toolpath()
             if page in NATIVE_VIEW_COMMANDS:
                 self.compact.commands[category].value=category
                 self.compact.open_view_settings(page,client_ids[0] if client_ids else None)
                 return
-            inspector=("标定" if page in {"系统参数标定","测量与手眼误差","机器人参数偏差"} else "对比" if page=="全方法测试" else "轨迹" if page in {"轨迹管理","边界与轨迹","轨迹执行"} else
+            inspector=("标定" if page in {"系统参数标定","测量与手眼误差","机器人参数偏差"} else "对比" if page=="全方法测试" else "轨迹" if page in MENUS["轨迹"] else
                        "闭环" if page in {"在线闭环","参数偏差"} else
                        "检测" if page=="碰撞与断光" else
                        "属性" if page in {"TCP 设置","工件与平台","模型配色","导入外部模型"} else "状态")
@@ -161,6 +184,7 @@ class MenuLayout:
             self.compact.commands[category].value=category
             self.apply(place=False)
         elif action=="menu:inspector":
+            value=menu_value(INSPECTORS,value,tabs=True)
             self.settings=validate_menu_layout({**self.settings,"inspector_page":value})
             self.apply(place=False)
         else:
@@ -173,10 +197,13 @@ class MenuLayout:
         section=self.settings["section"]
         g=self.sim.server.gui
         with self.sim.server.atomic():
+            self.language_ui.value=next(k for k,v in LANGUAGES.items() if v==self.settings["language"])
+            self.language.set_language(self.settings["language"])
             self.mode_ui.value=next(k for k,v in MODES.items() if v==self.settings["mode"])
             self.nav.visible=ribbon
             self.footer.visible=ribbon or workbench or compact
             self.monitor.visible=workbench or compact
+            self.sim.multistation.sync_presentation()
             self.operations_zone.label=self.settings["compact_page"] if compact else None
             self.left_zone.label="项目与轨迹管理" if workbench else None
             self.right_zone.label="运动与测量控制" if workbench else None
@@ -208,6 +235,10 @@ class MenuLayout:
             span=12//max(1,min(4,count))
             workspace_css=self._workspace_css.replace('[data-mode="workbench"]',':is([data-mode="workbench"],[data-mode="compact"])')
             css=((self._css+"\n"+workspace_css+"\n"+self._compact_css+"\n"+self._view_settings_css).replace("__MODE_ID__",self.mode_ui._impl.uuid)
+                 .replace("__LANGUAGE_ID__",self.language_ui._impl.uuid)
+                 .replace("__PLAN_DETAILS_ID__",self.sim.multistation.details._impl.uuid)
+                 .replace("__PLAN_START_ID__",self.sim.multistation.start._impl.uuid)
+                 .replace("__STATION_CONFIRM_ID__",self.sim.station_confirm_button._impl.uuid)
                  .replace("__NAV_ID__",self.nav._impl.uuid)
                  .replace("__ACTIVE_INDEX__",str(list(SECTIONS).index(section)+1))
                  .replace("__CARD_SPAN__",str(span))
@@ -219,7 +250,7 @@ class MenuLayout:
                  .replace("__INSPECTOR_INDEX__",str(INSPECTORS.index(self.settings["inspector_page"])+1)))
             title="蒙皮机器人加工仿真" if workbench or compact else section
             subtitle="" if compact else "SCENE  /  TOOLPATH  /  CONTROL" if workbench else HINTS[section]
-            self.banner.content=(f'<style>{css}</style><div id="skin-menu-marker" data-mode="{self.settings["mode"]}">'
+            self.banner.content=(f'<style>{css}</style><div id="skin-menu-marker" data-mode="{self.settings["mode"]}" lang="{self.settings["language"]}">'
                 f'<strong>{html.escape(title)}</strong><span>{html.escape(subtitle)}</span></div>')
             if place:
                 # Explicit placement also handles a client-rearranged/minimized panel.
@@ -240,7 +271,7 @@ class MenuLayout:
             self._last_feedback=feedback
             plain=feedback.replace("**","").replace("`","").replace("\n"," ")
             self.footer.content=f'<div id="skin-menu-footer" role="status" title="{html.escape(plain,quote=True)}">{html.escape(plain)}</div>'
-        status=self.sim.status.content
+        status=workcell_status(self.sim)
         if status!=self._last_status:
             self._last_status=status
             lines=[line.strip() for line in status.replace("**","").splitlines() if line.strip()]

@@ -11,6 +11,7 @@ import numpy as np
 import trimesh
 
 from .collision import CollisionChecker
+from .cutting_contact import CuttingContact, TIP_CONTACT_PHASES
 from .scene_geometry import SceneGeometry
 from .visibility import check_occlusion
 
@@ -53,19 +54,33 @@ def validate_detection(value):
     return result
 
 
-def _worker(events,token,objects,exclusions,checker,settings,start,end,aligned,sampled):
+def _replay_token(sim):
+    transfer = getattr(sim, "transfer_planning", None)
+    if transfer is not None and transfer.playing:
+        return transfer.motion_token
+    multi = getattr(getattr(sim, "multistation", None), "playback", None)
+    return multi.motion_token if multi is not None and multi.active else None
+
+
+def _worker(events,token,objects,exclusions,checker,settings,start,end,aligned,sampled,
+            playback_token=None, sample_phase=None, cutting_contact=None):
     try:
         if settings["collision"] and checker is None:
             checker=CollisionChecker(objects,exclude_pairs=exclusions)
         report=checker.check({o.id:o.transform for o in objects}) if settings["collision"] else None
+        if report and report.colliding and sample_phase in TIP_CONTACT_PHASES:
+            if cutting_contact is None:
+                cutting_contact=CuttingContact(objects)
+            report=cutting_contact.filter(report,objects)
         obstacles,windows=optical_obstacles(objects,settings.get("optical_windows_transmit",True))
         obstruction=check_occlusion(start,end,obstacles,
             start_margin_m=settings["start_margin_mm"]/1000.,
             end_margin_m=settings["end_margin_mm"]/1000.) if settings["occlusion"] else None
         events.put(("detect:result",dict(token=token,checker=checker,report=report,
-            obstruction=obstruction,objects=objects,aligned=aligned,sampled=sampled,windows=windows)))
+            obstruction=obstruction,objects=objects,aligned=aligned,sampled=sampled,windows=windows,
+            playback_token=playback_token,cutting_contact=cutting_contact)))
     except Exception as exc:
-        events.put(("detect:error",dict(token=token,message=str(exc))))
+        events.put(("detect:error",dict(token=token,playback_token=playback_token,message=str(exc))))
 
 
 class DetectionController:
@@ -74,6 +89,7 @@ class DetectionController:
         self.settings=validate_detection(sim.config.get("detection"))
         sim.config["detection"]=self.settings.copy()
         self.inventory=None; self.checker=None; self._fingerprint=None
+        self.cutting_contact=None
         self._token=object(); self._pending=False; self._busy=None; self._next=0.; self._closed=False
         self.result=None
         g=sim.server.gui; s=sim.server.scene
@@ -101,6 +117,7 @@ class DetectionController:
 
     def invalidate(self):
         self._token=object(); self.checker=None; self.inventory=None
+        self.cutting_contact=None
         self.result=None; self._next=0.
         self._clear_marks()
 
@@ -113,6 +130,10 @@ class DetectionController:
             if value["token"] is self._busy:
                 self._pending=False; self._busy=None
             if value["token"] is not self._token or self._closed: return
+            playback=getattr(getattr(self.sim,"multistation",None),"playback",None)
+            active_playback=playback is not None and playback.active
+            if value.get("playback_token") is not _replay_token(self.sim):
+                return
             if key=="error":
                 self.result=None; self._clear_marks()
                 self.collision_status.content="**检测失败：** "+value["message"]
@@ -120,15 +141,40 @@ class DetectionController:
                 self._next=time.monotonic()+2.
                 return
             self.checker=value["checker"]; self.result=value
+            self.cutting_contact=value.get("cutting_contact")
             self._present()
+            transfer = getattr(self.sim, "transfer_planning", None)
+            if transfer is not None and transfer.playing:
+                reason = None
+                if value["report"] and value["report"].colliding:
+                    pair = value["report"].contacts[0]
+                    reason = f"检测到碰撞：{pair.label_a} / {pair.label_b}"
+                elif value["obstruction"] and value["obstruction"].blocked:
+                    reason = f"光路被遮挡：{value['obstruction'].label}"
+                elif not value["aligned"]:
+                    reason = "光学对准已丢失"
+                if reason:
+                    transfer.stop_playback(reason)
+                    self.sim.feedback.content = "转移回放已停止，" + reason
+                return
             if value["report"] and value["report"].colliding and self.settings["pause_on_collision"]:
                 sim=self.sim
+                if active_playback:
+                    if not playback.paused:
+                        pairs=" / ".join(f"{p.label_a} ↔ {p.label_b}" for p in value["report"].contacts[:3])
+                        playback.pause(f"多站位仿真因碰撞暂停，{pairs}")
+                        sim.feedback.content=playback.status
+                    return
                 manager=getattr(sim,"path_manager",None)
                 moving=sim.playing or sim.entry is not None or sim.transfer is not None or sim.execution.playing or sim.tcp_drag.enabled or (manager is not None and manager.active)
                 if moving:
+                    station=sim.transfer is not None
+                    label=getattr(sim,"_station_target_label","所选站位")
                     sim.stop(); sim.execution.pause(); sim.tcp_drag.manual_stop("检测到碰撞，已暂停 TCP 随动。")
                     if manager is not None and manager.active:manager.stop("检测到碰撞，已停止点位定位。")
-                    sim.feedback.content="**检测到碰撞，自动运动已暂停。** 请调整关节或目标位置后再启动。"
+                    pairs="；".join(f"{p.label_a} ↔ {p.label_b}" for p in value["report"].contacts[:3])
+                    sim.feedback.content=(f"前往 {label} 已中止（导轨 {sim.rail:.3f} m）。" if station else "")+f"**检测到碰撞，自动运动已暂停：{pairs}。** 请调整关节或目标位置后再启动。"
+                    if station:sim.phase="站位移动因碰撞中止"
             return
         if key not in DEFAULTS: raise ValueError("未知检测选项")
         self.settings=validate_detection({**self.settings,key:value})
@@ -145,6 +191,7 @@ class DetectionController:
             self.inventory=SceneGeometry(self.sim)
             self._fingerprint=self.inventory.fingerprint()
             self.checker=None
+            self.cutting_contact=None
         objects=[replace(o,transform=o.transform.copy()) for o in self.inventory.update()]
         sim=self.sim
         start=sim.scene.tracker_center(); end=sim.scene.target_center()
@@ -152,8 +199,12 @@ class DetectionController:
         aligned=bool(aim and aim.reachable and (not sim.model.tracker_device or (tracker_aim and tracker_aim.reachable)))
         now=time.monotonic(); self._next=now+1/self.settings["frequency_hz"]; self._pending=True
         self._busy=self._token
+        playback=getattr(getattr(sim,"multistation",None),"playback",None)
+        replay=playback is not None and playback.active
         threading.Thread(target=_worker,args=(sim.events,self._token,objects,self.inventory.exclude_pairs,
-            self.checker,self.settings.copy(),start,end,aligned,now),daemon=True).start()
+            self.checker,self.settings.copy(),start,end,aligned,now,
+            _replay_token(sim),playback.sample_phase if replay else None,
+            self.cutting_contact),daemon=True).start()
 
     def _present(self):
         result=self.result
@@ -194,7 +245,6 @@ class DetectionController:
                 self.optical_status.content="**通光：本次采样无遮挡且双方几何对准**"
             else:
                 self.optical_status.content="**本次采样无遮挡，但双方尚未完全对准**"
-            self.hit.visible=self.hit_label.visible=bool(obstruction.blocked and self.settings["markers"])
             self.optical_status.content+=f"\n\n端点排除：出光 {self.settings['start_margin_mm']:g} mm / 接收 {self.settings['end_margin_mm']:g} mm"
             self.optical_status.content+=f" · 透光窗口 {len(result.get('windows',[]))} 个"
             matched=set(result.get("windows",[]))
@@ -203,5 +253,8 @@ class DetectionController:
         self.update_visuals()
 
     def update_visuals(self):
-        if self.result and self.result["obstruction"] is not None and self.result["obstruction"].blocked:
+        obstruction=self.result["obstruction"] if self.result else None
+        blocked=obstruction is not None and obstruction.blocked
+        self.hit.visible=self.hit_label.visible=bool(blocked and self.settings["markers"] and self.sim.scene.beam.visible)
+        if blocked:
             self.sim.scene.beam.colors=np.array([255,45,65],dtype=np.uint8)

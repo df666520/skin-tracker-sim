@@ -13,10 +13,12 @@ from .kinematics import matrix_to_wxyz
 
 
 DEFAULT_PALETTES = {
+    "rail": {"base": (57, 67, 79), "rotating": (171, 184, 199), "head": (171, 184, 199)},
     "sts": {"base": (57, 67, 79), "rotating": (43, 137, 163), "head": (204, 215, 224)},
     "tracker": {"base": (53, 63, 76), "rotating": (48, 116, 170), "head": (206, 216, 226)},
 }
 DEFAULT_PART_COLORS = {
+    "rail": {},
     "sts": {"p0018": (202, 210, 218), "p0019": (56, 191, 211)},
     "tracker": {"p0024": (39, 109, 133), "p0034": (191, 199, 207), "p0036": (135, 146, 157)},
 }
@@ -96,7 +98,7 @@ class MechanismView:
 
     def __init__(self, server, mechanism, root_node_name, appearance=None, kind="sts"):
         if kind not in DEFAULT_PALETTES:
-            raise ValueError("机构配色 kind 必须为 sts 或 tracker")
+            raise ValueError("机构配色 kind 必须为 sts、tracker 或 rail")
         if (not isinstance(root_node_name, str) or not root_node_name.startswith("/")
                 or (len(root_node_name) > 1 and root_node_name.endswith("/"))):
             raise ValueError("机构显示根节点必须是以 / 开头、无末尾 / 的绝对节点名")

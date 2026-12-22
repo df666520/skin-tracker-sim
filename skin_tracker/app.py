@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+from html import escape
 import math
 from pathlib import Path
 from queue import SimpleQueue, Empty
@@ -29,6 +30,10 @@ from .closed_loop_ui import ClosedLoopModule
 from .calibration_ui import SystemCalibration
 from .scaling_ui import ModelScaling
 from .path_manager import PathManager
+from .multistation_ui import MultiStationPlanner
+from .mdp_experiment_ui import MDPExperimentPanel
+from .transfer_ui import TransferPlanningUI
+from .stations import station_labels, next_station_name, added_station, removed_station
 
 SLOT_LABELS = {"导轨固定部分": "rail_fixed", "滑台附加模型": "carriage",
                "跟踪仪机身": "tracker_body", "跟踪仪转动头": "tracker_head", "蒙皮 / 夹具": "workpiece"}
@@ -76,6 +81,9 @@ class Simulator:
 
     def initial_camera(self, client):
         view = self.config.get("initial_view")
+        if ((view=="tracker" and not self.config["show_laser_tracker"])
+                or (view=="target" and not self.config["show_sts"])):
+            view="overview"
         if view == "overview":
             self.scene.camera(client)
         elif view == "workpiece":
@@ -84,8 +92,8 @@ class Simulator:
             self.scene.camera(client, robot_close=view == "robot", tool_close=view == "tool",
                               close=view == "target", tracker_close=view == "tracker")
         else:
-            self.scene.camera(client, close=self.model.attachment is not None,
-                              tracker_close=self.model.tracker_device is not None)
+            self.scene.camera(client, close=self.model.attachment is not None and self.config["show_sts"],
+                              tracker_close=self.model.tracker_device is not None and self.config["show_laser_tracker"])
 
     def build(self, config, model):
         config=copy.deepcopy(config)
@@ -96,6 +104,8 @@ class Simulator:
         self.config, self.model = config, model
         if model.base_rpy_deg is not None:
             self.config["robot_base_rpy_deg"] = model.base_rpy_deg.tolist()
+        if model.rail_installation is not None:
+            self.config["rail_installation"] = copy.deepcopy(model.rail_installation)
         self.rail = float(config["initial_rail_m"])
         self.arm = np.array(config["initial_arm_deg"], dtype=float)
         self.home = self.arm.copy()
@@ -127,6 +137,9 @@ class Simulator:
         self.calibration = SystemCalibration(self)
         self.scaling = ModelScaling(self)
         self.path_manager = PathManager(self)
+        self.multistation = MultiStationPlanner(self)
+        self.mdp_tests = MDPExperimentPanel(self)
+        self.transfer_planning = TransferPlanningUI(self)
         self.menu.finish()
         self.scene.gizmo.on_update(lambda e: self.events.put(("tracker", np.array(e.target.position))) if e.client_id is not None else None)
         self.render()
@@ -152,6 +165,8 @@ class Simulator:
         optics = self.model.optics
         tracker_device = self.model.tracker_device
         workpiece_setup = self.config.get("workpiece_setup")
+        self.tracker_view_controls=[]
+        self.target_view_controls=[]
         robot_metadata = self.config.get("robot_metadata", {})
         can_aim = attached is None or (optics is not None and optics.axis is not None)
         menu_help(self,"**机器人多站位加工 · 交互原型**\n\n1P 导轨 · 6R 机器人 · 2R 主动靶标\n\n" +
@@ -167,12 +182,23 @@ class Simulator:
             self.button("复位", "reset")
             self.timeline=self.watch(g.add_slider("演示进度 %",0.,100.,.1,0.),"timeline")
             self.watch(g.add_slider("播放速度",.25,2.,.25,1.),"speed")
-            labels=[f"S{i+1} · {x:.2f} m" for i,x in enumerate(self.config["stations_m"])]
+            labels=station_labels(self.config)
             self.station_labels=labels
             self.station=self.watch(g.add_dropdown("前往站位",labels),"station")
             self.button("前往所选站位", "go_station")
+            self.button("停止站位移动", "station_stop")
+            self.station_delete_button=self.button("删除所选站位","station_delete")
+            self.station_delete_note=g.add_html("",visible=False)
+            self.station_cancel_button=self.button("取消删除","station_delete_cancel",visible=False)
+            self.station_confirm_button=self.button("确认删除","station_delete_confirm",color="red",visible=False)
+            self._show_station_delete()
             lo,hi=self.config["rail_limits_m"]
             self.rail_ui=self.watch(g.add_slider("导轨位置 / m",lo,hi,.001,self.rail),"rail")
+            self.station_name_ui=g.add_text("新站位名称",next_station_name(self.config))
+            self.station_position_ui=g.add_number("新站位导轨位置 / mm",self.rail*1000,step=.1)
+            self.button("取滑台当前位置","station_capture")
+            self.button("添加站位","station_add")
+            menu_help(self,"输入站位名称和导轨局部读数，也可先取滑台当前位置，再点击添加。新增站位自动排序、显示并保存；添加本身不移动机器人。")
         with menu_folder(self,"机器人关节", expand_by_default=False):
             self.button("关节回零位", "robot_zero")
             zero = self.model.reference_zero_deg()
@@ -195,6 +221,15 @@ class Simulator:
             self.base_rpy_ui = g.add_vector3("基座安装角 Rx / Ry / Rz · °", tuple(angles), step=1., disabled=not available)
             self.button("应用基座角度", "robot_base_apply", disabled=not available)
             menu_help(self,"相对滑台采用固定轴 XYZ 欧拉角：Rz · Ry · Rx。水平转向调整 Rz；安装中心与高度保持原值。应用后自动保存场景，并使旧轨迹规划失效。")
+        if self.model.rail_installation is not None:
+            with menu_folder(self,"导轨安装",expand_by_default=False):
+                spec=self.model.rail_installation
+                self.rail_xyz_ui=[g.add_number(f"零位安装中心 {axis} / mm",float(value)*1000,step=.1)
+                                  for axis,value in zip("XYZ",spec["xyz_m"])]
+                self.rail_rpy_ui=[g.add_number(f"导轨安装角 R{axis} / °",float(value),step=.1)
+                                  for axis,value in zip("xyz",spec["rpy_deg"])]
+                self.button("应用导轨安装","rail_install_apply")
+                menu_help(self,"位置是导轨读数为 0 时的滑台上安装面中心在世界坐标系中的位置。固定轴 XYZ 欧拉角，Rz=0 沿世界 +X，Rz=180 沿世界 −X。修改后整套导轨、机器人和站位标记同步移动，工件与跟踪仪保持各自安装位置；自动保存并使旧轨迹规划失效。")
         with menu_folder(self,"STS 主动靶标" if tracker_device else "主动靶标与跟踪仪",
                           expand_by_default=tracker_device is None):
             if optics:
@@ -225,8 +260,10 @@ class Simulator:
                 self.pitch_ui.label=f"STS 轴2 · {attached.joint_labels[1]} / °"
                 self.zero_ui=self.button("STS 两轴回零", "target_zero",disabled=self.auto)
             self.axes_ui=self.watch(g.add_checkbox("显示转轴与光学坐标" if optics else "显示 STS 坐标与转轴" if attached else "显示靶标坐标与接收轴",
-                self.config.get("show_tracking_annotations",True)),"tracking_annotations")
-            self.beam_ui=self.watch(g.add_checkbox("显示光路连线",attached is None or optics is not None,disabled=attached is not None and optics is None),"display")
+                self.config["show_tracking_annotations"]),"tracking_annotations")
+            can_show_beam=attached is None or optics is not None
+            self.beam_ui=self.watch(g.add_checkbox("显示光路连线",can_show_beam and self.config["show_laser_beam"],
+                disabled=not can_show_beam),"show_laser_beam")
         if tracker_device:
             with menu_folder(self,"激光跟踪仪 · Radian Pro"):
                 menu_help(self,"已载入配置的基座和两个转动组。出光中心使用交点“特征_2”，方向参考使用坐标系“特征_3”。")
@@ -247,7 +284,7 @@ class Simulator:
                         max=None if hi is None else float(np.rad2deg(hi)),
                         disabled=tracker_device.auto_aim),f"tracker_joint:{i}"))
                 self.tracker_zero_ui=self.button("跟踪仪两轴回零","tracker_zero",disabled=tracker_device.auto_aim)
-                self.button("跟踪仪近景","tracker_closeup")
+                self.tracker_view_controls.append(self.button("跟踪仪近景","tracker_closeup"))
         if attached:
             with menu_folder(self,"STS 末端安装", expand_by_default=False):
                 spec=self.config["attached_target"]
@@ -261,7 +298,8 @@ class Simulator:
                 self.button("应用安装位姿", "target_mount")
                 self.watch(g.add_checkbox("显示连接板" if spec.get("mount_plate") else "显示演示支架",
                     bool(spec.get("demo_bracket",False))),"target_bracket")
-                self.button("查看末端 STS", "closeup")
+                self.target_view_controls.append(self.button("查看末端 STS", "closeup"))
+        self.tracker_view_controls.append(self.drag_ui)
         if workpiece_setup is not None:
             with menu_folder(self,"蒙皮、夹具与平台"):
                 self.platform_height_ui=g.add_number("平台高度 / mm",
@@ -278,11 +316,17 @@ class Simulator:
         with menu_folder(self,"视角与显示", expand_by_default=False):
             self.button("整体视角", "overview")
             self.button("机器人近景", "robot_closeup")
-            self.button("刀具与 STS" if attached else "刀具近景", "tool_closeup")
-            self.button("靶标近景", "closeup")
+            self.tool_close_ui=self.button("刀具近景", "tool_closeup")
+            self.target_view_controls.append(self.button("靶标近景", "closeup"))
             if tracker_device:
-                self.button("跟踪仪近景", "tracker_closeup")
+                self.tracker_view_controls.append(self.button("跟踪仪近景", "tracker_closeup"))
             self.skin_ui=self.watch(g.add_checkbox("显示蒙皮、夹具与平台" if workpiece_setup is not None else "显示蒙皮与夹具",True),"display")
+            self.view_tracker_ui=self.watch(g.add_checkbox("显示激光跟踪仪",self.config["show_laser_tracker"]),"show_laser_tracker")
+            self.view_sts_ui=self.watch(g.add_checkbox("显示 STS 靶标" if attached else "显示双轴靶标",
+                self.config["show_sts"]),"show_sts")
+            self.view_beam_ui=self.watch(g.add_checkbox("显示激光光束",self.beam_ui.value,
+                disabled=not can_show_beam),"show_laser_beam")
+            self._sync_measurement_views()
             self.view_axes_ui=self.watch(g.add_checkbox("显示测量坐标与标注",
                 self.axes_ui.value,
                 hint="STS 转轴、六向轴标签、光学中心、安装基准、接收方向，以及跟踪仪光学坐标与标注。"),"tracking_annotations")
@@ -325,14 +369,85 @@ class Simulator:
             self.scene_path=g.add_text("场景 JSON", str(destination))
             self.button("保存当前场景", "save")
             self.button("读取场景", "load")
-        self.feedback=g.add_markdown("已加载 STS 与 Radian Pro，支持双方两轴联动。" if tracker_device else
-                                    "已加载 STS：固定基座 + 两个转动组。" if attached else "已载入示意工作站。")
+        self.feedback=g.add_markdown("场景已读取。")
+
+    def _sync_measurement_views(self):
+        """Avoid focusing on an empty scene or dragging an invisible tracker."""
+        for control in self.tracker_view_controls:
+            control.disabled=not self.view_tracker_ui.value
+        for control in self.target_view_controls:
+            control.disabled=not self.view_sts_ui.value
+        self.tool_close_ui.label="刀具与 STS" if self.model.attachment and self.view_sts_ui.value else "刀具近景"
+        if not self.view_tracker_ui.value:
+            self.drag_ui.value=False
+            self.scene.gizmo.visible=False
 
     def stop(self):
         self.playing=False
         self.transfer=None
         self.entry=None
         self.play_button.label="播放演示"
+
+    def start_station(self):
+        label=self.station.value
+        index=self.station_labels.index(label)
+        target=float(self.config["stations_m"][index])
+        self.stop()
+        if abs(self.rail-target)<1e-9:
+            self.phase=f"已在 {label}"
+            self.feedback.content=f"已在 {label}，无需移动。"
+            return
+        self.transfer=(time.monotonic(),self.rail,target)
+        self._station_target_label=label
+        self.phase=f"移动至 {label}"
+        self.feedback.content=f"正在前往 {label}；碰撞检测暂停启用时，检出碰撞将中止移动。"
+
+    def add_station(self):
+        positions,names,index=added_station(self.config,self.station_name_ui.value,
+                                           float(self.station_position_ui.value)/1000)
+        self._apply_stations(positions,names,index)
+        self.phase="站位已添加 · 手动控制"
+        self.persist_settings(f"已添加 {self.station_labels[index]}，点击“前往所选站位”可移动至该站位")
+
+    def _show_station_delete(self, client=None, label=None):
+        confirming=label is not None
+        self._pending_station_delete=(client,label) if confirming else None
+        minimum=len(self.station_labels)<=2
+        self.station_delete_button.visible=not confirming
+        self.station_delete_button.disabled=minimum
+        self.station_cancel_button.visible=self.station_confirm_button.visible=confirming
+        if confirming:
+            self.station_delete_note.content=(
+                '<div class="skin-station-prompt"><span>即将删除站位</span> '
+                f'<strong>{escape(label)}</strong><br>确认后将自动保存场景。</div>')
+        else:
+            self.station_delete_note.content="至少需要保留两个站位。" if minimum else ""
+        self.station_delete_note.visible=confirming or minimum
+
+    def _apply_stations(self, positions, names, index):
+        # Stop a demo before changing its station sequence. No robot pose is changed.
+        self.stop()
+        self.progress=0.
+        self.config.update(stations_m=positions,station_names=names)
+        self.station_labels=station_labels(self.config)
+        self.station.options=self.station_labels
+        self.station.value=self.station_labels[index]
+        self._show_station_delete()
+        self.scene.refresh_stations(self.config)
+        self.station_name_ui.value=next_station_name(self.config)
+        for panel in (getattr(self,"multistation",None),getattr(self,"mdp_tests",None)):
+            if panel is not None:
+                panel.update(force=True)
+
+    def advance_station(self, now):
+        started,source,target=self.transfer
+        u=min(1.,max(0.,(now-started)/2.2)); blend=u*u*(3-2*u)
+        self.rail=float(target if u>=1 else source+(target-source)*blend)
+        self.dirty=True
+        if u>=1:
+            self.transfer=None
+            self.phase="已到站 · 手动控制"
+            self.feedback.content=f"已到达 {self._station_target_label}。"
 
     def set_auto(self, enabled):
         optics=self.model.optics
@@ -400,6 +515,8 @@ class Simulator:
         if assembly is not None:
             data["workpiece_setup"]=copy.deepcopy(assembly.spec)
         for view in getattr(scene,"appearance_views",{}).values():
+            if view is getattr(scene,"rail_view",None):
+                data["rail_appearance"]=copy.deepcopy(view.appearance)
             spec_key=("attached_target" if view is getattr(scene,"attached_robot",None) else
                       "tracker_mechanism" if view is getattr(scene,"tracker_robot",None) else None)
             if spec_key is not None and data.get(spec_key) is not None:
@@ -420,6 +537,57 @@ class Simulator:
             self.feedback.content=f"{message}。已自动保存：`{path}`；下次常规启动自动恢复。"
 
     def dispatch(self, action, value):
+        # Visibility changes must not interrupt positioning, planning or playback.
+        if action in {"show_laser_tracker","show_sts","show_laser_beam","tracking_annotations"}:
+            visible=bool(value)
+            if action=="show_laser_tracker":
+                self.view_tracker_ui.value=visible
+                self._sync_measurement_views()
+            elif action=="show_sts":
+                self.view_sts_ui.value=visible
+                self._sync_measurement_views()
+            elif action=="show_laser_beam":
+                self.beam_ui.value=self.view_beam_ui.value=visible
+            else:
+                self.axes_ui.value=self.view_axes_ui.value=visible
+            key="show_tracking_annotations" if action=="tracking_annotations" else action
+            self.config[key]=visible
+            self.dirty=True
+            return
+        # Opening or dismissing the prompt must not stop a running motion or experiment.
+        if action=="station_delete":
+            if len(self.station_labels)>2 and self.station.value in self.station_labels:
+                self._show_station_delete(value,self.station.value)
+            return
+        if action=="station_delete_cancel":
+            self._show_station_delete()
+            return
+        if action=="station_delete_confirm":
+            pending=self._pending_station_delete
+            self._show_station_delete()
+            if pending is None or pending[0] is not value or pending[1]!=self.station.value:
+                return
+            value=pending[1]  # Carry the confirmed label through the normal scene-edit hooks.
+        elif getattr(self,"_pending_station_delete",None) is not None and (
+                action in {"station","station_add","go_station","load"} or
+                action.startswith("menu:") and action!="menu:language"):
+            self._show_station_delete()
+        transfer_planning = getattr(self, "transfer_planning", None)
+        if transfer_planning is not None:
+            transfer_planning.before_action(action)
+            if action.startswith("transfer_plan:"):
+                transfer_planning.dispatch(action, value)
+                return
+        if action.startswith(("multi:", "mdptest:")):
+            manager = getattr(self, "path_manager", None)
+            if getattr(getattr(manager, "orientation", None), "previewing", False):
+                manager.before_action(action)
+        if action.startswith("multi:"):
+            self.multistation.dispatch(action, value)
+            return
+        if action.startswith("mdptest:"):
+            self.mdp_tests.dispatch(action, value)
+            return
         comparison=getattr(getattr(self,"closed_loop",None),"comparison",None)
         if comparison is not None and comparison.before_action(action,value):return
         calibration=getattr(self,"calibration",None)
@@ -429,8 +597,20 @@ class Simulator:
         geometry=getattr(self,"geometry",None)
         execution=getattr(self,"execution",None)
         tcp_drag=getattr(self,"tcp_drag",None)
-        motion_action=(action in {"play","reset","timeline","station","go_station","rail","robot_zero","robot_base_apply"}
+        motion_action=(action in {"play","reset","timeline","go_station","station_stop","rail","robot_zero","robot_base_apply","rail_install_apply"}
                        or action.startswith("joint:"))
+        playback=getattr(getattr(self,"multistation",None),"playback",None)
+        if playback is not None and playback.active and (motion_action or
+                action.startswith("tracker_joint:") or action in {
+                    "load","station_add","station_delete_confirm","tracker","tracker_auto","tracker_axis","tracker_zero",
+                    "auto","receiver_axis","yaw","pitch","target_zero","target_mount",
+                    "workpiece_layout","import_mesh","remove_mesh","scale:apply","scale:reset",
+                    "geo:tcp_apply","geo:tcp_clear","geo:path_remove","geo:path_redefine",
+                    "paths:delete","paths:goto","paths:move","paths:orientation_apply","paths:orientation_restore",
+                    "exec:plan","exec:play",
+                    "drag:enable","loop:plan","loop:play","loop:apply_errors","loop:ideal","loop:example",
+                    "cal:generate","cal:preview","cal:run","cal:methods","cal:selections","compare:start"}):
+            playback.stop("已切换操作，多站位仿真停止。")
         if execution is not None and motion_action:
             execution.manual_stop()
         if tcp_drag is not None and (motion_action or action in {
@@ -451,10 +631,6 @@ class Simulator:
             self.closed_loop.comparison.dispatch(action,value)
         elif action.startswith("loop:"):
             self.closed_loop.dispatch(action,value)
-        elif action=="tracking_annotations":
-            self.config["show_tracking_annotations"]=bool(value)
-            self.axes_ui.value=bool(value)
-            self.view_axes_ui.value=bool(value)
         elif action.startswith("drag:"):
             self.tcp_drag.dispatch(action,value)
         elif action.startswith("detect:"):
@@ -503,15 +679,40 @@ class Simulator:
             if getattr(self,"detection",None) is not None:
                 self.detection.invalidate()
             self.persist_settings("基座安装角已应用，执行轨迹需要重新规划")
+        elif action=="rail_install_apply":
+            from .rail_setup import validate_installation
+            spec=validate_installation(dict(xyz_m=[h.value/1000 for h in self.rail_xyz_ui],
+                                             rpy_deg=[h.value for h in self.rail_rpy_ui]))
+            self.stop()
+            self.model.set_rail_installation(spec)
+            self.config["rail_installation"]=copy.deepcopy(spec)
+            if execution is not None:execution.invalidate("导轨安装已改变，请重新规划。")
+            if getattr(self,"detection",None) is not None:self.detection.invalidate()
+            self.phase="手动控制"
+            self.persist_settings("导轨安装已应用，执行轨迹需要重新规划")
         elif action=="timeline":
             self.stop(); self.progress=float(value)/100
             self.rail,self.arm,self.phase=demo_state(self.progress,self.config["stations_m"],self.home,self.demo_limits)
-        elif action in ("station", "go_station"):
+        elif action=="station":
+            if value not in self.station_labels:
+                return
+            self.station.value=value
+            self.feedback.content=f"已选择 {value}，点击“前往所选站位”开始移动。"
+        elif action=="station_capture":
+            self.station_position_ui.value=float(self.rail)*1000
+            self.feedback.content=f"已取滑台当前位置 {self.rail*1000:.3f} mm，点击“添加站位”保存。"
+        elif action=="station_add":
+            self.add_station()
+        elif action=="station_delete_confirm":
+            self._apply_stations(*removed_station(self.config,value))
+            self.phase="站位已删除 · 手动控制"
+            self.persist_settings(f"已删除站位 {value}，导轨位置保持不变")
+        elif action=="go_station":
+            self.start_station()
+        elif action=="station_stop":
             self.stop()
-            if action=="go_station": value=self.station.value
-            index=self.station_labels.index(value)
-            self.transfer=(time.monotonic(),self.rail,self.config["stations_m"][index])
-            self.phase=f"移动至站位 {index+1}"
+            self.phase="站位移动已停止"
+            self.feedback.content=f"已停止站位移动，当前导轨读数 {self.rail:.3f} m。"
         elif action=="rail":
             self.stop(); self.rail=float(value); self.phase="手动控制"
         elif action.startswith("joint:"):
@@ -559,7 +760,6 @@ class Simulator:
             self.feedback.content="STS 安装位姿已更新，可通过“保存当前场景”保存。"
         elif action=="target_bracket":
             self.config["attached_target"]["demo_bracket"]=bool(value)
-            self.scene.bracket_root.visible=bool(value)
         elif action=="workpiece_layout":
             if self.config.get("workpiece_setup") is None:
                 raise ValueError("当前场景未配置蒙皮、夹具与平台")
@@ -582,7 +782,7 @@ class Simulator:
         elif action=="workpiece_closeup":
             if value is not None:
                 self.scene.camera(value,workpiece_close=True)
-        elif action=="drag": self.scene.gizmo.visible=bool(value)
+        elif action=="drag": self.scene.gizmo.visible=self.config["show_laser_tracker"] and bool(value)
         elif action in ("overview","closeup","tracker_closeup","robot_closeup","tool_closeup"):
             if value is not None:
                 self.scene.camera(value, close=action=="closeup",tracker_close=action=="tracker_closeup",
@@ -608,13 +808,13 @@ class Simulator:
             if view is not None and part_id is not None:
                 view.set_color(scope,part_id,tuple(int(channel) for channel in self.color_rgb.value))
                 self.sync_color_picker()
-                self.feedback.content=f"已更新 **{self.color_model.value} · {self.color_part.value}** 的配色，可保存当前场景。"
+                self.persist_settings(f"已更新 {self.color_model.value} · {self.color_part.value} 的配色")
         elif action=="color_reset":
             view,_,_=self.color_selection()
             if view is not None:
                 view.reset_colors()
                 self.sync_color_picker()
-                self.feedback.content=f"已恢复 **{self.color_model.value}** 的推荐配色。"
+                self.persist_settings(f"已恢复 {self.color_model.value} 的推荐配色")
         elif action=="mesh_slot":
             spec=self.config["meshes"].get(SLOT_LABELS[value],{})
             self.mesh_path.value=spec.get("path","")
@@ -663,6 +863,12 @@ class Simulator:
                 self.detection.close()
             if calibration is not None:calibration.close()
             if manager is not None:manager.close()
+            if getattr(self,"multistation",None) is not None:
+                self.multistation.close()
+            if getattr(self,"mdp_tests",None) is not None:
+                self.mdp_tests.close()
+            if transfer_planning is not None:
+                transfer_planning.close()
             if execution is not None:
                 execution.invalidate("正在读取场景。")
             with self.server.atomic():
@@ -682,6 +888,10 @@ class Simulator:
     def render(self):
         attached=self.model.attachment
         tracker_device=self.model.tracker_device
+        playback=getattr(getattr(self,"multistation",None),"playback",None)
+        transfer_planning = getattr(self, "transfer_planning", None)
+        recorded = ((playback is not None and playback.use_recorded_angles)
+                    or (transfer_planning is not None and transfer_planning.use_recorded_angles))
         if tracker_device:
             tracker_device.set_position(self.tracker)
         self.model.update(self.rail,self.arm,*( [0.,0.] if attached else [self.yaw,self.pitch]))
@@ -696,8 +906,13 @@ class Simulator:
                 optics=self.model.optics
                 if optics and tracker_device:
                     parent=self.model.transform(attached.parent_link)
-                    aim,tracker_aim=aim_tracking_pair(optics,parent,tracker_device,
-                        [self.yaw,self.pitch],sts_auto=self.auto)
+                    if recorded:
+                        angles=[self.yaw,self.pitch]
+                        aim=evaluate_attached_aim(optics,parent,tracker_device.optical_center,angles)
+                        tracker_aim=tracker_device.evaluate(optics.pose(parent,angles)[:3,3])
+                    else:
+                        aim,tracker_aim=aim_tracking_pair(optics,parent,tracker_device,
+                            [self.yaw,self.pitch],sts_auto=self.auto)
                     values=dict(zip(attached.urdf.actuated_joint_names,attached.cfg))
                     self.yaw,self.pitch=[values[name] for name in attached.joint_names]
                 elif optics and optics.axis is not None:
@@ -759,11 +974,11 @@ class Simulator:
                 if self.model.optics:
                     self.status.content+="\n\n选择接收方向后可开启自动对准。"
             elif attached:
-                mode="自动" if self.auto else "手动"
+                mode="规划回放" if recorded else ("自动" if self.auto else "手动")
                 self.status.content+=f"\n\nSTS {mode} · 接收方向 **{self.model.optics.axis}**（按当前选轴计算）"
             if tracker_device:
                 tracker_error=f"{tracker_aim.error_deg:.6f}°" if tracker_aim else "方向未定义"
-                mode="自动" if tracker_device.auto_aim else "手动"
+                mode="规划回放" if recorded else ("自动" if tracker_device.auto_aim else "手动")
                 self.status.content+=f"\n\n跟踪仪 {mode} · 出光 **{tracker_device.optics.axis or '待指定'}** · 偏差 **{tracker_error}**"
             if getattr(self,"tcp_drag",None) is not None:
                 self.tcp_drag.update()
@@ -794,12 +1009,20 @@ class Simulator:
                         traceback.print_exc()
                 executing=False
                 try:
-                    executing=self.path_manager.tick(dt)
+                    executing=self.transfer_planning.tick(dt)
+                    if not executing:
+                        executing=self.multistation.playback.tick(dt)
+                    if not executing:
+                        executing=self.path_manager.tick(dt)
                     if not executing:
                         executing=self.tcp_drag.tick(dt)
                     if not executing:
                         executing=self.execution.tick(dt)
                 except Exception as exc:
+                    if self.transfer_planning.playing:
+                        self.transfer_planning.stop_playback("转移路径回放中断："+str(exc))
+                    if self.multistation.playback.active:
+                        self.multistation.playback.stop("多站位仿真中断："+str(exc))
                     self.path_manager.stop("点位定位中断："+str(exc))
                     self.execution.invalidate("轨迹执行中断："+str(exc))
                     self.tcp_drag.manual_stop("TCP 随动中断："+str(exc))
@@ -820,14 +1043,15 @@ class Simulator:
                     self.dirty=True
                     if self.progress>=1: self.stop()
                 elif self.transfer:
-                    started,source,target=self.transfer
-                    u=min(1.,(now-started)/2.2); blend=u*u*(3-2*u)
-                    self.rail=source+(target-source)*blend; self.dirty=True
-                    if u>=1: self.transfer=None; self.phase="已到站 · 手动控制"
+                    self.advance_station(now)
                 if self.dirty:
                     try: self.render()
                     except Exception as exc:
                         self.stop(); self.dirty=False
+                        if self.transfer_planning.playing:
+                            self.transfer_planning.stop_playback("场景更新失败，转移路径回放已停止。")
+                        if self.multistation.playback.active:
+                            self.multistation.playback.stop("场景更新失败，多站位仿真已停止。")
                         self.path_manager.stop("场景更新失败，点位定位已停止。")
                         self.execution.invalidate("状态更新失败，执行已停止。")
                         self.tcp_drag.manual_stop("状态更新失败，随动已停止。")
@@ -842,11 +1066,16 @@ class Simulator:
                 try:self.closed_loop.comparison.tick()
                 except Exception as exc:self.closed_loop.comparison.emergency_stop(exc)
                 self.closed_loop.update()
+                self.multistation.update()
+                self.mdp_tests.update()
                 self.menu.update()
                 time.sleep(1/30)
         except KeyboardInterrupt:
             pass
         finally:
+            self.transfer_planning.close()
+            self.multistation.close()
+            self.mdp_tests.close()
             self.path_manager.close()
             self.calibration.close()
             self.execution.cancel_planning()

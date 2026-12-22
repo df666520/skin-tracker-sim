@@ -120,7 +120,7 @@ def poe_poses(xi,M,q):
 
 def scene_fingerprint(sim):
     c=sim.config
-    fields={k:c.get(k) for k in ('robot_urdf','arm_joints','robot_base_rpy_deg','robot_parameter_errors',
+    fields={k:c.get(k) for k in ('robot_urdf','arm_joints','robot_base_rpy_deg','robot_parameter_errors','rail_installation',
                                 'attached_target','tracker_mechanism')}
     fields.update(rail=float(sim.rail),tracker=np.asarray(sim.tracker).tolist())
     # Head angles and colors do not change the rigid calibration frames.
